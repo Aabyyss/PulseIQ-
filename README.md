@@ -6,36 +6,48 @@
 
 ### Cardiac screening that explains itself.
 
-**An open-source clinical workspace that turns a patient's own words into an explained
-risk estimate — then carries the encounter through to a structured report.**
+**An explainable, privacy-first AI clinical workspace for structured cardiac screening and
+consultation support.**
 
-Runs locally. No cloud account, no API keys, no data leaves the device — the clinician account the first launch asks for is a row in a SQLite file on your own machine.
+PulseIQ turns a patient's own words into structured clinical concepts, an interpretable screening
+estimate and a consultation report a clinician can act on — with every step of the reasoning on
+screen. It runs on the clinician's own machine: no cloud account, no API key, and no patient
+narrative leaving the device. The account the first launch asks for is a row in a SQLite file.
 
 [![Test suite](https://github.com/Aabyyss/PulseIQ-/actions/workflows/tests.yml/badge.svg)](https://github.com/Aabyyss/PulseIQ-/actions/workflows/tests.yml)
 [![Publish project page](https://github.com/Aabyyss/PulseIQ-/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/Aabyyss/PulseIQ-/actions/workflows/deploy-pages.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-35d1ba?style=flat-square)](LICENSE)
+![Local first](https://img.shields.io/badge/Local--first-no%20cloud%20account-35d1ba?style=flat-square)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.116%2B-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
-[**🌐 Live project page**](https://aabyyss.github.io/PulseIQ-/) · [**▶ Watch the walkthrough**](cardio-ai-system/docs/demo/pulseiq-walkthrough.mp4) · [**📸 Screenshots**](cardio-ai-system/docs/screenshots) · [**🤝 Contributing**](#-contributing)
+[**🌐 Live project page**](https://aabyyss.github.io/PulseIQ-/) · [**▶ Walkthrough**](cardio-ai-system/docs/demo/pulseiq-walkthrough.mp4) · [**📸 Screenshots**](cardio-ai-system/docs/screenshots) · [**📐 Architecture**](cardio-ai-system/docs/ARCHITECTURE.md) · [**📊 Model evaluation**](cardio-ai-system/docs/MODEL_EVALUATION.md) · [**🤝 Contributing**](CONTRIBUTING.md)
 
 </div>
 
 ---
 
-## Why PulseIQ exists
+## Why PulseIQ
 
-Most medical-AI demos quietly depend on a paid LLM key — the demo works until you try it.
-**PulseIQ was built to need nothing.** A built-in clinical language engine does all of the
-language work offline. An optional free local model upgrades the experience automatically if
-one is running. A hosted model is an option, never a prerequisite.
+Healthcare software should not simply produce an AI-generated answer. It should make its
+reasoning understandable, keep sensitive information on the machine it was typed into, and
+support clinical judgement rather than imitate it. Three principles follow from that, and most
+decisions in this repository are downstream of them:
 
-And instead of returning a bare score, every screen shows its reasoning: which concepts were
-detected, which model inputs they produced, and what a clinician would reach for next.
+- **Explainability.** There is no bare score anywhere. Every screening shows the concepts that
+  were detected, the 13 model inputs they became, the per-feature attribution behind the number,
+  and the questions and tests a clinician would reach for next.
+- **Privacy.** Core functionality runs on the device: a built-in clinical language engine does all
+  of the language work offline, and history is a local SQLite file rather than a service. Most
+  medical-AI demos quietly depend on a paid LLM key — this one needs nothing, and an optional
+  local model ([Ollama](https://ollama.com)) is an upgrade, never a prerequisite.
+- **Modularity.** 20 rule-grounded clinical agents, each an isolated module imported only by the
+  orchestrator, sit around one domain-focused model with a published card — so any component can
+  be tested, replaced, or argued with on its own.
 
-## ✨ What it does
+## ✨ Core features
 
 | | Feature | What it does |
 |---|---|---|
@@ -62,6 +74,17 @@ detected, which model inputs they produced, and what a clinician would reach for
 | *Consultation capture* | *Narrow viewport* |
 
 </div>
+
+## 🧱 Technology
+
+Python · FastAPI · TypeScript · React 18 · Vite · scikit-learn · spaCy · SQLite · local-first AI
+
+Why each was chosen, with the versions, is in
+[docs/TECH_STACK.md](cardio-ai-system/docs/TECH_STACK.md). The Python toolchain the gate installs
+is pinned in [requirements.lock.txt](cardio-ai-system/requirements.lock.txt) and moved
+deliberately rather than floated — [the runbook](cardio-ai-system/docs/CI.md#moving-it-deliberately)
+says how, and a [weekly job](cardio-ai-system/docs/CI.md#the-weekly-drift-check) reports when the
+released floors have moved past the pin.
 
 ## 🆓 The free-AI model (three tiers, none required)
 
@@ -183,7 +206,16 @@ the other sites are scored as they arrive. Missingness is severe and published r
 > licence review and per-site missingness are in
 > [docs/DATA_SOURCES.md](cardio-ai-system/docs/DATA_SOURCES.md).
 
+The full evaluation — protocol, reliability table, external validation and what it cannot establish —
+is in [docs/MODEL_EVALUATION.md](cardio-ai-system/docs/MODEL_EVALUATION.md).
+
 ## 🏗️ Architecture
+
+![PulseIQ system architecture: browser, FastAPI backend, SQLite store, clinical agents and the model artifact](cardio-ai-system/docs/screenshots/architecture.svg)
+
+The diagram's source of truth is [docs/ARCHITECTURE.md](cardio-ai-system/docs/ARCHITECTURE.md) —
+layers, the failure-and-degradation matrix, and the extension points. The tree below is the short
+version:
 
 ```
 frontend  React 18 · Vite · TypeScript · Tailwind
@@ -232,7 +264,7 @@ cardio-ai-system/
 
 | Gate | Runs | What it proves |
 |---|---|---|
-| Backend pytest suite | CI · every push | 566 cases: clinical direction (symptom text → expected risk band), the published scores pinned row-by-row against their sources, the 36-option medication catalogue and its 53 interaction rules pinned to 12 citations, de-identification, the local stores, the login limiter, the FHIR bundle, the live medication screen, and the CI definition itself |
+| Backend pytest suite | CI · every push | 601 cases: clinical direction (symptom text → expected risk band), the published scores pinned row-by-row against their sources, the 36-option medication catalogue and its 53 interaction rules pinned to 12 citations, de-identification, the local stores, the login limiter, the FHIR bundle, the live medication screen, and the CI definition itself |
 | Backend script checks | CI · every push | The older password-free runners, including the end-to-end pipeline walk (symptom text → mapped features → prediction) — nonzero exit fails the job |
 | Frontend unit tests | CI · every push | `npm run test` (vitest + jsdom), 82 cases: extraction patterns, session and retry behaviour, page metadata, PDF pagination, theme and browser-chrome colour, navigation and palette ranking, and the service worker's caching policy |
 | Frontend typecheck & build | CI · every push | `tsc -b` plus a production Vite build |
@@ -243,13 +275,19 @@ cardio-ai-system/
 
 ## 🤝 Contributing
 
-Issues and pull requests are welcome. Good first areas: more symptom vocabulary, additional
-capture languages, and extending the agent registry.
+Issues and pull requests are welcome — [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the
+conventions that keep a change shippable, and the checks to run before opening a PR. Good first
+areas: more symptom vocabulary, additional capture languages, and extending the agent registry.
+
+Found a security or privacy problem? [SECURITY.md](SECURITY.md) says how to report it privately,
+and [docs/SECURITY.md](cardio-ai-system/docs/SECURITY.md) states the boundaries it is judged
+against. How the model was evaluated — and where it should not be trusted — is in
+[docs/MODEL_EVALUATION.md](cardio-ai-system/docs/MODEL_EVALUATION.md).
 
 Before submitting, run the suites that CI runs:
 
 ```bash
-cd cardio-ai-system && make install-dev && python -m pytest backend -q   # 566 cases
+cd cardio-ai-system && make install-dev && python -m pytest backend -q   # 601 cases
 cd frontend && npm ci && npm run typecheck && npm run test && npm run lint && npm run build
 ```
 
@@ -269,10 +307,11 @@ it opens never arrives, or if the workspace shell is missing. The `e2e` job buil
 serves it with `vite preview` and walks the save path against the real API. Both upload their
 logs either way, so a red run can be diagnosed from its artifacts.
 
-## ⚠️ Scope
+## ⚠️ Medical disclaimer
 
-PulseIQ is a **screening and documentation aid**. It does not diagnose, and its output must be
-reviewed by a qualified clinician before informing care. Any presentation suggesting acute
+PulseIQ is experimental clinical decision-support software, **not a medical device**. It is a
+screening and documentation aid: it does not diagnose or rule out cardiac disease, and its output
+must be reviewed by a qualified clinician before informing care. Any presentation suggesting acute
 coronary syndrome — ongoing chest pain, syncope or respiratory distress — must be escalated on
 clinical grounds alone, regardless of what this software reports.
 

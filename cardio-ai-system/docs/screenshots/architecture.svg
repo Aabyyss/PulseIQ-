@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 840" width="1200" height="840" role="img" aria-labelledby="title desc">
+  <title id="title">PulseIQ system architecture</title>
+  <desc id="desc">A React single-page application in the browser talks to a FastAPI server over REST and WebSocket. The server runs one orchestration pipeline over 20 clinical agent modules and a RandomForest model, persists accounts and history in a local SQLite file, and emits PDF and FHIR exports on demand.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#35d1ba"/>
+    </marker>
+    <marker id="arrowMuted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#5b7290"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="840" fill="#0b1220"/>
+
+  <text x="48" y="54" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="25" font-weight="650" fill="#e8eef7">PulseIQ — system architecture</text>
+  <text x="48" y="80" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="13" fill="#8aa0b8">Everything except one optional model tier runs on the clinician's own machine.</text>
+
+  <!-- ===== Browser ===== -->
+  <rect x="36" y="112" width="318" height="520" rx="14" fill="#101a2b" stroke="#1e2c42"/>
+  <text x="52" y="138" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="10.5" letter-spacing="1.4" fill="#35d1ba">BROWSER · localhost:5173</text>
+
+  <rect x="50" y="152" width="290" height="190" rx="10" fill="#16233a" stroke="#24344e"/>
+  <text x="64" y="176" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#e6eef8">React 18 SPA · Vite · TypeScript</text>
+  <text x="64" y="200" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">Overview · Symptom screening</text>
+  <text x="64" y="219" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">Live copilot · Consultations</text>
+  <text x="64" y="238" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">Medications · History · Notes</text>
+  <text x="64" y="257" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">Patients · Security · Agents</text>
+  <text x="64" y="284" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11" fill="#7f93a8">One navigation list renders the</text>
+  <text x="64" y="300" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11" fill="#7f93a8">phone bar, More sheet and rail.</text>
+  <text x="64" y="326" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11" fill="#35d1ba">RequireAuth wraps every route.</text>
+
+  <rect x="50" y="356" width="290" height="130" rx="10" fill="#16233a" stroke="#24344e"/>
+  <text x="64" y="380" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#e6eef8">Capture and export, in the browser</text>
+  <text x="64" y="404" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">Web Speech API - live transcript</text>
+  <text x="64" y="423" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">jsPDF report · print stylesheet</text>
+  <text x="64" y="442" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">Service worker: shell only,</text>
+  <text x="64" y="458" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">never /api or /ws</text>
+
+  <rect x="50" y="500" width="290" height="116" rx="10" fill="#16233a" stroke="#24344e"/>
+  <text x="64" y="524" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#e6eef8">Session</text>
+  <text x="64" y="548" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">Bearer token, 30-day rolling</text>
+  <text x="64" y="567" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">Auto-lock after 15 minutes idle</text>
+  <text x="64" y="586" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">Consent required to record</text>
+
+  <!-- ===== FastAPI ===== -->
+  <rect x="414" y="112" width="372" height="520" rx="14" fill="#101a2b" stroke="#1e2c42"/>
+  <text x="430" y="138" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="10.5" letter-spacing="1.4" fill="#35d1ba">FASTAPI · 127.0.0.1:8000</text>
+
+  <rect x="428" y="152" width="344" height="84" rx="10" fill="#16233a" stroke="#24344e"/>
+  <text x="442" y="176" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#e6eef8">api_server · auth · CORS</text>
+  <text x="442" y="200" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">routes · /health · WS endpoint</text>
+  <text x="442" y="219" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">get_current_user on every record route</text>
+
+  <rect x="428" y="248" width="344" height="96" rx="10" fill="#16233a" stroke="#24344e"/>
+  <text x="442" y="272" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#e6eef8">orchestrator — the only pipeline entry</text>
+  <text x="442" y="296" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">extract → map → predict → band</text>
+  <text x="442" y="315" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">Risk banding lives here and nowhere else</text>
+
+  <rect x="428" y="356" width="344" height="86" rx="10" fill="#16233a" stroke="#24344e"/>
+  <text x="442" y="380" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#e6eef8">realtime_service</text>
+  <text x="442" y="404" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">Per-line fusion for the live copilot:</text>
+  <text x="442" y="423" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">translation · concepts · pain map · meds</text>
+
+  <rect x="428" y="454" width="344" height="162" rx="10" fill="#16233a" stroke="#24344e"/>
+  <text x="442" y="478" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#e6eef8">ai_assistant — three tiers, none required</text>
+  <text x="442" y="502" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">1 · built-in clinical rules, always on</text>
+  <text x="442" y="521" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">2 · Ollama on loopback, if installed</text>
+  <text x="442" y="540" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">3 · Gemini, only if a key is set</text>
+  <text x="442" y="566" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11" fill="#7f93a8">Any tier can fail; every capability</text>
+  <text x="442" y="582" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11" fill="#7f93a8">keeps a rule-based implementation.</text>
+  <text x="442" y="604" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11" fill="#35d1ba">Degrade, never hard-require.</text>
+
+  <!-- ===== Agents / model ===== -->
+  <rect x="846" y="112" width="318" height="520" rx="14" fill="#101a2b" stroke="#1e2c42"/>
+  <text x="862" y="138" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="10.5" letter-spacing="1.4" fill="#35d1ba">CLINICAL INTELLIGENCE</text>
+
+  <rect x="860" y="152" width="290" height="200" rx="10" fill="#16233a" stroke="#24344e"/>
+  <text x="874" y="176" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#e6eef8">agents/ — 20 modules</text>
+  <text x="874" y="200" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">symptom vocabulary · feature tiers</text>
+  <text x="874" y="219" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">guidelines · uncertainty · causality</text>
+  <text x="874" y="238" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">fairness · robustness · pharmacology</text>
+  <text x="874" y="257" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">explainability · pain map · regions</text>
+  <text x="874" y="286" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11" fill="#7f93a8">Rule-grounded and dictionary-driven.</text>
+  <text x="874" y="302" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11" fill="#7f93a8">Modules never import each other:</text>
+  <text x="874" y="318" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11" fill="#7f93a8">only the orchestrator imports them,</text>
+  <text x="874" y="334" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11" fill="#7f93a8">so each stays replaceable.</text>
+
+  <rect x="860" y="366" width="290" height="104" rx="10" fill="#16233a" stroke="#24344e"/>
+  <text x="874" y="390" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#e6eef8">prediction_agent</text>
+  <text x="874" y="414" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">RandomForest, 300 trees, 13 inputs</text>
+  <text x="874" y="433" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">Loaded once at import</text>
+  <text x="874" y="456" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11" fill="#7f93a8">Attribution per feature, not just a score</text>
+
+  <rect x="860" y="484" width="290" height="130" rx="10" fill="#16233a" stroke="#24344e"/>
+  <text x="874" y="508" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#e6eef8">Exports (ADR-019)</text>
+  <text x="874" y="532" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">FHIR R4 Bundle · PDF report</text>
+  <text x="874" y="551" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">Rendered on demand, on this device</text>
+  <text x="874" y="574" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11" fill="#7f93a8">Inferred findings are marked</text>
+  <text x="874" y="590" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11" fill="#7f93a8">preliminary; nothing is exported</text>
+  <text x="874" y="606" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11" fill="#7f93a8">to a server or an EHR.</text>
+
+  <!-- ===== Arrows ===== -->
+  <line x1="354" y1="300" x2="410" y2="300" stroke="#35d1ba" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="382" y="292" text-anchor="middle" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="9.5" fill="#8aa0b8">REST /api</text>
+  <line x1="354" y1="352" x2="410" y2="352" stroke="#35d1ba" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="382" y="372" text-anchor="middle" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="9.5" fill="#8aa0b8">WS /ws</text>
+
+  <line x1="786" y1="250" x2="842" y2="250" stroke="#35d1ba" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="814" y="240" text-anchor="middle" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="9.5" fill="#8aa0b8">agents</text>
+
+  <line x1="600" y1="632" x2="600" y2="652" stroke="#5b7290" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrowMuted)"/>
+  <text x="612" y="648" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="9.5" fill="#7f93a8">reads and writes</text>
+
+  <!-- ===== State on disk ===== -->
+  <rect x="414" y="656" width="750" height="112" rx="12" fill="#0e1727" stroke="#1e2c42" stroke-dasharray="5 4"/>
+  <text x="432" y="682" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="10.5" letter-spacing="1.4" fill="#35d1ba">STATE ON DISK — THE CLINICIAN'S MACHINE</text>
+  <text x="432" y="708" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">backend/data/pulseiq.db — SQLite (WAL): accounts, session hashes, screenings, consultations, owner-scoped</text>
+  <text x="432" y="730" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#9fb3c8">models/heart_model.pkl + heart_model_meta.json — the model and its published card</text>
+  <text x="432" y="752" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11" fill="#7f93a8">Free text is de-identified before storage; the database is treated as PHI and is never committed or synced.</text>
+
+  <text x="48" y="800" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="11.5" fill="#8aa0b8">Optional network egress, and the only two: Ollama on http://localhost:11434, or the Gemini API when the user sets GEMINI_API_KEY. Both are off by default.</text>
+</svg>
