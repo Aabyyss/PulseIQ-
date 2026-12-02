@@ -1,0 +1,86 @@
+name: Bug report
+description: Something behaves differently from what the documentation says.
+title: "[bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. **Do not paste real patient information** — replace names, dates and
+        identifiers with synthetic values, or describe the shape of the input instead.
+
+        If this is a security or privacy defect (another account's data, text leaving the device),
+        stop and use [SECURITY.md](https://github.com/Aabyyss/PulseIQ-/blob/main/SECURITY.md)
+        instead of this form.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The behaviour you saw, and the screen or endpoint it happened on.
+      placeholder: On /consultation, submitting "…" returned a Low band for an exertional presentation.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected instead
+      description: If the app's reasoning is wrong, say which concept or model input you think is wrong — that is usually where the bug is.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Synthetic narrative text, the controls you used, and any request body or response if you have them.
+      placeholder: |
+        1. Open /consultation
+        2. Enter: "tight chest pain walking uphill, eases with rest"
+        3. Click Run screening
+        4. Observe the band and the attribution list
+    validations:
+      required: true
+
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Which reasoning tier was active?
+      description: The badge on the overview screen tells you; the app works with none of the optional tiers.
+      options:
+        - Built-in clinical engine (no model server)
+        - Ollama (local model)
+        - Gemini (hosted model)
+        - Not sure
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, browser, Python and Node versions. If you can, include the commit hash.
+      placeholder: Windows 11, Edge 130, Python 3.12.15, Node 20.11, commit 8530e9a
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Logs or screenshots
+      description: The backend console, the browser console, or a screenshot. Narrative text should never appear in a log — if it does, say so, because that is itself a bug.
+      render: shell
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: This report contains no real patient information or credentials.
+          required: true
+        - label: This is not a security or privacy defect, which belongs in a private advisory.
+          required: true

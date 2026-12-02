@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security or privacy vulnerability
+    url: https://github.com/Aabyyss/PulseIQ-/blob/main/SECURITY.md
+    about: Report privately through a GitHub security advisory. Do not open a public issue for a defect that exposes data.
+  - name: How it works and why
+    url: https://github.com/Aabyyss/PulseIQ-/blob/main/cardio-ai-system/docs/ARCHITECTURE.md
+    about: Architecture, data flow and the decisions behind them, before you propose a structural change.
+  - name: Model evaluation and limits
+    url: https://github.com/Aabyyss/PulseIQ-/blob/main/cardio-ai-system/docs/MODEL_EVALUATION.md
+    about: What the screening model was measured on, and where its numbers stop being true.

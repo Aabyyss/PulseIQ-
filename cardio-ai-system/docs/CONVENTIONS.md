@@ -85,6 +85,7 @@
 `docs/FEATURES.md` (what exists, what is next, what not to build) ·
 `docs/VERIFICATION.md` (what the gate proves and what needs a person) ·
 `docs/MEDICATIONS.md` (catalogue and sources) · `docs/TECH_STACK.md` (versions) ·
+`docs/MODEL_EVALUATION.md` (metrics, calibration, external validation) ·
 `docs/COMPATIBILITY.md` (limits) · `docs/SECURITY.md` (boundaries) ·
 `docs/CI.md` (jobs, artifacts, reproduction).
 

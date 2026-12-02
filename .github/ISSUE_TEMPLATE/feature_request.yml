@@ -1,0 +1,63 @@
+name: Feature request
+description: Propose a capability, a clinical rule, or a documentation improvement.
+title: "[feature]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        PulseIQ has two hard constraints that shape every feature: **core functionality must work
+        with no API key and no network**, and **patient text stays on the device** unless the user
+        opts in. A proposal that needs either changed is still welcome — say so explicitly, and it
+        becomes an ADR discussion rather than a pull request.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the clinical or developer situation, not the implementation. "A clinician cannot see why a screening said Medium" is stronger than "add a chart".
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+      description: The smallest version that solves it. Name the screen, endpoint or agent you expect to change.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Clinical extraction or vocabulary
+        - Screening and risk explanation
+        - Live consultation copilot
+        - Medication or lab review
+        - Reports and exports
+        - Accessibility, layout or navigation
+        - Documentation
+        - Tests, CI or tooling
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Including doing nothing, and why that is not enough.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Constraints
+      options:
+        - label: This works without an API key and without a network connection (or I have explained why it cannot).
+          required: true
+        - label: This does not send patient text off the device by default.
+          required: true
+        - label: If this adds a clinical claim or threshold, I can cite a source for it.
+          required: false
