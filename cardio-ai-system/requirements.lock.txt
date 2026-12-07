@@ -1,11 +1,15 @@
-# The exact Python toolchain the green Test suite run resolved.
+# The exact Python toolchain the green run resolved.
 #
-# Source: workflow run #33 (commit 3c2620a, 2026-10-28), the "Install backend
-# dependencies" step of the Backend pipeline job — Python 3.12.15 on
+# Source: workflow run #8 of "Toolchain drift" (commit b89a257, 2026-12-07) --
+# the "Install from the floors, without the lock" step, Python 3.12.16 on
 # ubuntu-24.04. Every entry is what `pip install -r requirements-dev.txt`
 # actually installed that day, not what the floors allow, because the floors
 # (`>=`) let a new release change the suite's behaviour between two identical
-# commits. `pytest 9.2.0` vs `9.1.x` or `pandas 3.1.0` vs `3.0.x` is not a pin.
+# commits. `pytest 9.2.0` vs `9.1.x` or `pandas 3.1.2` vs `3.1.0` is not a pin.
+#
+# That run is also the proof the move was safe rather than hoped for: its suite
+# passed 601 cases on exactly these versions, installed with no constraint at
+# all, before any of them were written here.
 #
 # Used as constraints, not as a requirements file:
 #
@@ -16,52 +20,52 @@
 # install on a runner, read the versions, and edit this file deliberately.
 #
 # Names are PEP 503 normalised (lower case, hyphens) and the list is sorted,
-# which is exactly what `scripts/toolchain.py --freeze` emits — so the block in
+# which is exactly what `scripts/toolchain.py --freeze` emits -- so the block in
 # the weekly job's artifact can be pasted, and a re-lock diff is versions only.
 #
 # The spaCy model is pinned by URL in the workflow (en_core_web_sm-3.8.0); spacy
 # itself is pinned here to the 3.8.x that loads it.
 
-annotated-doc==0.0.5
+annotated-doc==0.0.7
 annotated-types==0.8.0
-anyio==4.15.1
+anyio==4.16.0
 blis==1.3.4
 catalogue==2.0.10
-certifi==2026.10.23
-charset-normalizer==3.5.2
-click==8.5.0
+certifi==2026.11.20
+charset-normalizer==3.5.3
+click==8.5.1
 cloudpathlib==0.26.0
-cloudpickle==3.1.2
+cloudpickle==3.1.3
 confection==1.3.4
 cymem==2.0.16
-fastapi==0.162.0
+fastapi==0.165.2
 h11==0.16.0
 httpcore==1.0.9
 httptools==0.9.0
-httpx==0.28.1
-idna==3.20
-imageio-ffmpeg==0.7.0
+httpx==0.29.0
+idna==3.21
+imageio-ffmpeg==0.8.2
 iniconfig==2.3.1
 jinja2==3.1.6
 joblib==1.6.0
-markdown-it-py==4.2.0
+markdown-it-py==4.3.0
 markupsafe==3.0.4
 mdurl==0.1.2
 murmurhash==1.0.16
-narwhals==2.28.0
-numpy==2.5.4
-opentelemetry-api==1.45.1
-packaging==26.3
-pandas==3.1.0
+narwhals==2.30.0
+numpy==2.5.5
+opentelemetry-api==1.46.1
+packaging==26.4
+pandas==3.1.2
 pluggy==1.7.0
-preshed==3.0.15
-pydantic==2.14.1
-pydantic-core==2.50.1
+preshed==3.0.16
+pydantic==2.14.4
+pydantic-core==2.50.5
 pygments==2.21.0
 pytest==9.2.0
-python-dateutil==3.0.0
+python-dateutil==4.0.0
 python-dotenv==1.2.4
-pyyaml==6.0.3
+pyyaml==6.0.4
 requests==2.34.2
 rich==15.0.0
 scikit-learn==1.9.1
@@ -69,26 +73,25 @@ scipy==1.18.1
 setuptools==84.2.1
 shap==0.54.1
 shellingham==1.5.4
-six==1.17.0
 slicer==0.0.8
-smart-open==9.0.0
+smart-open==10.0.3
 spacy==3.8.18
 spacy-legacy==3.0.12
 spacy-loggers==1.0.5
-srsly==2.5.5
+srsly==2.5.6
 starlette==1.10.0
 thinc==8.3.14
-threadpoolctl==3.7.0
+threadpoolctl==3.8.0
 tqdm==4.70.1
-typer==0.27.3
+typer==0.29.3
 typing-extensions==4.16.0
-typing-inspection==0.4.4
+typing-inspection==0.4.5
 tzdata==2026.6
 urllib3==2.8.0
-uvicorn==0.54.0
+uvicorn==0.56.0
 uvloop==0.23.0
 wasabi==1.1.3
 watchfiles==1.3.0
 weasel==1.0.1
-websockets==17.3
-wrapt==2.5.1
+websockets==17.4
+wrapt==2.5.2

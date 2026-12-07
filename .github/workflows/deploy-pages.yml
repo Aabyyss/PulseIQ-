@@ -5,6 +5,14 @@ name: Publish project page
 # alternative path: if Pages is switched to "GitHub Actions" as its source, it
 # publishes the same page from an assembled artifact. It never fails the build
 # when branch-based publishing is in use — it reports and exits cleanly.
+#
+# Assembling and deploying are two jobs, and that is not cosmetic:
+# `actions/deploy-pages` lists the run's artifacts once and does not retry, so
+# when the upload and the deploy share a job the list can still be empty a
+# fraction of a second after the upload finalizes (actions/deploy-pages#451).
+# That reads as "no artifacts named github-pages" on a run whose upload step
+# reported success. A separate job is the shape GitHub's own starter workflow
+# uses, and its setup time covers the lag.
 
 on:
   push:
@@ -21,11 +29,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  publish:
+  build:
+    name: Assemble the site
     runs-on: ubuntu-24.04
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      build_type: ${{ steps.source.outputs.build_type }}
     steps:
       - uses: actions/checkout@v5
 
@@ -54,12 +62,25 @@ jobs:
           cp -r cardio-ai-system/docs _site/cardio-ai-system/docs
           touch _site/.nojekyll
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
         if: steps.source.outputs.build_type == 'workflow'
-      - uses: actions/upload-pages-artifact@v3
+
+      - uses: actions/upload-pages-artifact@v5
         if: steps.source.outputs.build_type == 'workflow'
         with:
           path: _site
-      - id: deployment
-        if: steps.source.outputs.build_type == 'workflow'
-        uses: actions/deploy-pages@v4
+
+  deploy:
+    name: Deploy to Pages
+    needs: build
+    # Skipped, not failed, when Pages still builds from the branch: the artifact
+    # this job deploys was never uploaded in that case.
+    if: needs.build.outputs.build_type == 'workflow'
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

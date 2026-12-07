@@ -16,9 +16,14 @@ move on purpose, not overnight.
 | `dataset` | The committed `data/heart.csv` is still what the importer builds from the licensed UCI source: every value, the provenance record (licence, counts, pinned hashes) and the CC BY 4.0 attribution notice (`scripts/import_uci_heart.py --check`). |
 | `gate` | Nothing of its own: it is red unless the six jobs above are green. This is the single check to require in branch protection. |
 
-`.github/workflows/deploy-pages.yml` publishes the frontend to GitHub Pages; it
-builds the same bundle the `frontend` job builds, so a Pages deploy that
-succeeds while `frontend` is red means the two have drifted.
+`.github/workflows/deploy-pages.yml` publishes the project page to GitHub Pages
+when Pages is set to build from a workflow: it assembles `index.html` and
+`cardio-ai-system/docs` into one artifact and deploys that. Assembling and
+deploying are separate jobs because `actions/deploy-pages` lists the run's
+artifacts once and does not retry — sharing a job with the upload can find the
+list still empty a fraction of a second after a successful upload
+(`actions/deploy-pages#451`). With Pages still building from the branch, the
+workflow reports that and deploys nothing.
 
 `.github/workflows/toolchain-drift.yml` is the one workflow that is not part of
 the gate: it runs weekly and asks whether the released floors have moved past
@@ -29,14 +34,17 @@ check](#the-weekly-drift-check) and deliberately does not run on push.
 ## The toolchain is pinned, not floated
 
 `requirements.txt` and `requirements-dev.txt` state floors (`>=`) because that is
-what the app needs. A runner installs more than floors: on 2026-10-28 it resolved
-`pandas 3.1.0`, `scikit-learn 1.9.1`, `pytest 9.2.0` and 67 other distributions —
-70 in all — and a release published the next morning would have replaced any of
+what the app needs. A runner installs more than floors: on 2026-12-07 it resolved
+`pandas 3.1.2`, `scikit-learn 1.9.1`, `pytest 9.2.0` and 66 other distributions —
+69 in all — and a release published the next morning would have replaced any of
 them without a commit. Two identical pushes could then disagree, which is the one thing a gate
 cannot afford.
 
 `requirements.lock.txt` is that resolved closure — every package the green run
 installed, pinned with `==`, with the run and commit it came from in the header.
+The current pins come from drift run #8 (2026-12-07), which resolved them with no
+constraint at all and passed 601 cases on them; that is the proof a re-lock is
+supposed to carry, not a side effect of installing on a different day.
 Every install step passes it as constraints:
 
 ```bash
