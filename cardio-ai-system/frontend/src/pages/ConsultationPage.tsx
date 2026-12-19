@@ -183,13 +183,8 @@ export function ConsultationPage() {
 
   const [mode, setMode] = useState<"quick" | "full">("quick");
 
-  // Typed lines are analysed as the doctor types: send after a short pause,
-  // or immediately on Enter — there is no separate submit step.
-  useEffect(() => {
-    if (!draft.trim()) return;
-    const timer = window.setTimeout(() => submitDraft(), 1200);
-    return () => window.clearTimeout(timer);
-  }, [draft, submitDraft]);
+  // A typed line is sent only when the doctor presses Enter, so half-sentences
+  // are never submitted while they are still typing.
 
   // Patient consent must be explicitly granted before the mic may start;
   // the recorded consent also travels with the saved visit (Area 1).
@@ -1011,7 +1006,7 @@ export function ConsultationPage() {
         <div>
           <CardTitle>Transcript</CardTitle>
           <CardDescription className="mt-1">
-            Type as the doctor speaks — each line is analysed on a short pause, or press Enter.{" "}
+            Type as the doctor speaks — press Enter to send a line.{" "}
             <span className="num">{lines.length}</span> line{lines.length === 1 ? "" : "s"} captured
             {awaitingCopilot ? (
               <span className="ml-2 inline-flex items-center gap-1 text-accent">
@@ -1036,7 +1031,7 @@ export function ConsultationPage() {
             }
           }}
           rows={3}
-          placeholder="Type a transcript line — it is sent automatically as you type…"
+          placeholder="Type a transcript line — press Enter to send…"
           aria-label="Transcript line"
           className="min-h-[84px]"
         />
