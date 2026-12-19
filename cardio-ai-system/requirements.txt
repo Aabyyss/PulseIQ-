@@ -7,7 +7,11 @@ uvicorn[standard]>=0.35
 # than through pandas/fastapi, so they are named rather than assumed.
 numpy>=2.0
 pandas>=2.2
-scikit-learn>=1.5
+# Capped below 1.10: models/heart_model.pkl was written by scikit-learn 1.9 and
+# 1.10 changed the pickled tree layout (`Tree.__cinit__` now takes a fourth
+# argument), so unpickling the shipped model fails there. Raise the cap only
+# together with a model retrained on the newer version.
+scikit-learn>=1.9.1,<1.10
 pydantic>=2.7
 
 # Explainability + NLP

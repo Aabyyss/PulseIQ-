@@ -3,14 +3,24 @@ import os
 import re
 from urllib import error, request
 
+from backend import ai_settings
+
 
 # ---------------------------------------------------------------------------
-# AI provider strategy (all options are FREE, no key required):
+# AI provider strategy:
 #   1. local   – built-in rule-based clinical engine. Always available,
 #                works fully offline. This is the default.
 #   2. ollama  – free local LLM (https://ollama.com). Auto-detected when
 #                running; upgrade quality with one command: `ollama pull llama3.2`
-#   3. gemini  – optional free-tier key, used only if explicitly provided.
+#   3. gemini  – Google Gemini; key from Settings -> AI engine or GEMINI_API_KEY.
+#   4. openai  – any OpenAI-compatible cloud API (OpenAI, OpenRouter, Groq, a
+#                local gateway ...); key and base URL from Settings or
+#                OPENAI_API_KEY / OPENAI_BASE_URL.
+#
+# In ``auto`` mode (the default) the order is ollama -> gemini -> openai ->
+# local, exactly as before the settings screen existed. A provider the doctor
+# chose in Settings is used when it can answer; otherwise the built-in engine
+# is reported, so the shell never claims a model that is not there.
 # ---------------------------------------------------------------------------
 
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
@@ -22,22 +32,86 @@ GEMINI_MODEL_CANDIDATES = [
     "gemini-1.5-flash-latest",
     "gemini-1.5-flash",
 ]
+OPENAI_DEFAULT_BASE_URL = "https://api.openai.com/v1"
+OPENAI_DEFAULT_MODEL = "gpt-4o-mini"
 
 _provider_cache: str | None = None
 _ollama_checked = False
 _ollama_ok = False
 
 
+def _settings() -> dict:
+    """The saved Settings choice; defaults when nothing has been saved."""
+    return ai_settings.load()
+
+
+def _gemini_key() -> str:
+    saved = (_settings().get("keys") or {}).get("gemini", "")
+    return saved or os.getenv("GEMINI_API_KEY", "").strip()
+
+
+def _openai_config() -> dict | None:
+    settings = _settings()
+    key = (settings.get("keys") or {}).get("openai", "") or os.getenv("OPENAI_API_KEY", "").strip()
+    if not key:
+        return None
+    chosen = settings.get("provider") == "openai"
+    base_url = (
+        (settings.get("base_url", "") if chosen else "")
+        or os.getenv("OPENAI_BASE_URL", "").strip()
+        or OPENAI_DEFAULT_BASE_URL
+    )
+    model = (
+        (settings.get("model", "") if chosen else "")
+        or os.getenv("OPENAI_MODEL", "").strip()
+        or OPENAI_DEFAULT_MODEL
+    )
+    return {"api_key": key, "base_url": base_url.rstrip("/"), "model": model}
+
+
+def _ollama_model() -> str:
+    settings = _settings()
+    if settings.get("provider") == "ollama" and settings.get("model"):
+        return settings["model"]
+    return OLLAMA_MODEL
+
+
+def _gemini_models() -> list[str]:
+    settings = _settings()
+    chosen = settings.get("model", "") if settings.get("provider") == "gemini" else ""
+    models: list[str] = []
+    for model in (chosen, *GEMINI_MODEL_CANDIDATES):
+        candidate = (model or "").strip()
+        if candidate and candidate not in models:
+            models.append(candidate)
+    return models
+
+
+def _detect_provider() -> str:
+    if _ollama_available():
+        return "ollama"
+    if _gemini_key():
+        return "gemini"
+    if _openai_config():
+        return "openai"
+    return "local"
+
+
 def get_active_provider() -> str:
-    """Return the active AI provider: 'ollama', 'gemini', or 'local'."""
+    """Return the active AI provider: 'ollama', 'gemini', 'openai', or 'local'."""
     global _provider_cache
     if _provider_cache is None:
-        if _ollama_available():
-            _provider_cache = "ollama"
-        elif os.getenv("GEMINI_API_KEY", "").strip():
-            _provider_cache = "gemini"
-        else:
+        choice = _settings().get("provider") or "auto"
+        if choice == "local":
             _provider_cache = "local"
+        elif choice == "ollama":
+            _provider_cache = "ollama" if _ollama_available() else "local"
+        elif choice == "gemini":
+            _provider_cache = "gemini" if _gemini_key() else "local"
+        elif choice == "openai":
+            _provider_cache = "openai" if _openai_config() else "local"
+        else:
+            _provider_cache = _detect_provider()
     return _provider_cache
 
 
@@ -67,7 +141,7 @@ def _ollama_available() -> bool:
 # ---------------------------------------------------------------------------
 
 def _call_ollama(prompt: str, timeout: int, json_mode: bool = False, max_tokens: int | None = None) -> str:
-    payload: dict = {"model": OLLAMA_MODEL, "prompt": prompt, "stream": False}
+    payload: dict = {"model": _ollama_model(), "prompt": prompt, "stream": False}
     if json_mode:
         payload["format"] = "json"
     if max_tokens:
@@ -87,7 +161,7 @@ def _call_ollama(prompt: str, timeout: int, json_mode: bool = False, max_tokens:
 
 def _call_gemini(api_key: str, payload: dict, timeout: int) -> dict:
     errors: list[str] = []
-    for model in [m for m in GEMINI_MODEL_CANDIDATES if m]:
+    for model in _gemini_models():
         req = request.Request(
             url=f"{GEMINI_API_BASE}/{model}:generateContent?key={api_key}",
             data=json.dumps(payload).encode("utf-8"),
@@ -106,12 +180,80 @@ def _call_gemini(api_key: str, payload: dict, timeout: int) -> dict:
 
 
 def _gemini_text(payload: dict, timeout: int) -> str:
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    api_key = _gemini_key()
     if not api_key:
-        raise RuntimeError("GEMINI_API_KEY is not set.")
+        raise RuntimeError("No Gemini API key is set.")
     body = _call_gemini(api_key=api_key, payload=payload, timeout=timeout)
     try:
         return body["candidates"][0]["content"]["parts"][0]["text"]
+    except (KeyError, IndexError, TypeError) as exc:
+        raise RuntimeError("Unexpected LLM API response format.") from exc
+
+
+def _call_openai(
+    prompt: str,
+    timeout: int = 30,
+    json_mode: bool = False,
+    max_tokens: int | None = None,
+    images: list[tuple[str, str]] | None = None,
+) -> str:
+    """Any OpenAI-compatible chat completion (OpenAI, OpenRouter, Groq, a gateway)."""
+    config = _openai_config()
+    if not config:
+        raise RuntimeError("No OpenAI-compatible API key is set.")
+    if images:
+        content: object = [
+            {"type": "text", "text": prompt},
+            *[
+                {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{data}"}}
+                for data, mime in images
+            ],
+        ]
+    else:
+        content = prompt
+    payload: dict = {
+        "model": config["model"],
+        "messages": [{"role": "user", "content": content}],
+    }
+    if max_tokens:
+        payload["max_tokens"] = max_tokens
+    if json_mode:
+        payload["response_format"] = {"type": "json_object"}
+
+    url = f"{config['base_url']}/chat/completions"
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {config['api_key']}",
+    }
+
+    def send(body: dict) -> dict:
+        req = request.Request(
+            url=url,
+            data=json.dumps(body).encode("utf-8"),
+            headers=headers,
+            method="POST",
+        )
+        with request.urlopen(req, timeout=timeout) as response:
+            return json.loads(response.read().decode("utf-8"))
+
+    try:
+        body = send(payload)
+    except error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="ignore")[:300]
+        # Not every compatible gateway accepts `response_format`; retry plain
+        # once, so JSON-mode is an optimisation rather than a hard requirement.
+        if json_mode and exc.code == 400:
+            payload.pop("response_format", None)
+            try:
+                body = send(payload)
+            except error.HTTPError as retry_exc:
+                raise RuntimeError(f"Cloud model error ({retry_exc.code}).") from retry_exc
+        else:
+            raise RuntimeError(f"Cloud model error ({exc.code}): {detail}") from exc
+    except error.URLError as exc:
+        raise RuntimeError("LLM network error.") from exc
+    try:
+        return str(body["choices"][0]["message"]["content"] or "").strip()
     except (KeyError, IndexError, TypeError) as exc:
         raise RuntimeError("Unexpected LLM API response format.") from exc
 
@@ -128,16 +270,27 @@ def _safe_parse_json(raw_text: str) -> dict:
 
 
 def _llm(prompt: str, timeout: int = 30, json_mode: bool = False, max_tokens: int | None = None) -> str:
-    """Call the best available LLM; raise RuntimeError when none can answer."""
+    """Call the chosen LLM; raise RuntimeError when none can answer."""
     provider = get_active_provider()
     if provider == "ollama":
         try:
             return _call_ollama(prompt, timeout=timeout, json_mode=json_mode, max_tokens=max_tokens)
         except Exception:
-            pass  # fall through to gemini/local
-    if provider == "gemini" or os.getenv("GEMINI_API_KEY", "").strip():
+            pass  # fall through to a configured cloud key, then local
+    if provider == "gemini" and _gemini_key():
         payload = {"contents": [{"parts": [{"text": prompt}]}]}
         return _gemini_text(payload, timeout=timeout)
+    if provider == "openai" and _openai_config():
+        return _call_openai(prompt, timeout=timeout, json_mode=json_mode, max_tokens=max_tokens)
+    if provider == "ollama":
+        # Ollama was chosen (or auto-detected) but the call failed. A saved
+        # cloud key is still a better answer than dropping to the rules.
+        if _gemini_key():
+            return _gemini_text(
+                {"contents": [{"parts": [{"text": prompt}]}]}, timeout=timeout
+            )
+        if _openai_config():
+            return _call_openai(prompt, timeout=timeout, json_mode=json_mode, max_tokens=max_tokens)
     raise RuntimeError("No LLM provider available.")
 
 
@@ -470,7 +623,11 @@ No markdown.
 """.strip()
 
     try:
-        if provider == "gemini" or os.getenv("GEMINI_API_KEY", "").strip():
+        if provider == "openai":
+            raw = _call_openai(
+                prompt, timeout=45, json_mode=True, images=[(base64_image, mime_type)]
+            )
+        elif provider == "gemini":
             request_payload = {
                 "contents": [
                     {

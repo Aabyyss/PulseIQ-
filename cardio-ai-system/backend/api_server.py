@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from backend import auth_store, rate_limit
+from backend import ai_settings, auth_store, rate_limit
 from backend.auth import get_current_user
 from backend.orchestrator import run_diagnosis_from_text, run_medication_review
 from backend.ai_assistant import (
@@ -13,6 +13,7 @@ from backend.ai_assistant import (
     generate_ai_insights,
     generate_final_report_plan,
     get_active_provider,
+    reset_provider_cache,
 )
 from backend.realtime_service import (
     medication_review_for_live_line,
@@ -624,6 +625,38 @@ def ai_insights(data: dict):
         return {"error": str(exc)}
 
     return {"diagnosis": diagnosis, "insights": insights, "ai_provider": get_active_provider()}
+
+
+class AiSettingsRequest(BaseModel):
+    provider: str = Field(pattern="^(auto|local|ollama|gemini|openai)$")
+    model: str = Field(default="", max_length=120)
+    base_url: str = Field(default="", max_length=300)
+    api_key: str | None = Field(default=None, max_length=600)
+    clear_key: bool = False
+
+
+@app.get("/settings/ai")
+def get_ai_settings(user: dict = Depends(get_current_user)):
+    """The doctor's AI provider choice. Keys are reported as set/not set, never echoed."""
+    return ai_settings.public_view(get_active_provider())
+
+
+@app.put("/settings/ai")
+def put_ai_settings(payload: AiSettingsRequest, user: dict = Depends(get_current_user)):
+    """Save the provider choice (and optionally a key) and re-probe on the next call."""
+    try:
+        ai_settings.save(
+            provider=payload.provider,
+            model=payload.model,
+            base_url=payload.base_url,
+            api_key=payload.api_key,
+            clear_key=payload.clear_key,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    reset_provider_cache()
+    auth_store.record_audit(user["id"], "settings.ai_updated", f"provider={payload.provider}")
+    return ai_settings.public_view(get_active_provider())
 
 
 @app.get("/research-agents")

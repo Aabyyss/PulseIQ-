@@ -91,6 +91,10 @@ export function MedicationsPage() {
   const [conditions, setConditions] = useState("");
   const [allergies, setAllergies] = useState("");
   const [currentMedications, setCurrentMedications] = useState("");
+  const [systolicBp, setSystolicBp] = useState("");
+  const [diastolicBp, setDiastolicBp] = useState("");
+  const [heartRate, setHeartRate] = useState("");
+  const [killip, setKillip] = useState("");
 
   const [result, setResult] = useState<MedicationReview | null>(null);
   const [busy, setBusy] = useState(false);
@@ -116,7 +120,8 @@ export function MedicationsPage() {
         pregnancy,
         conditions,
         allergies,
-        currentMedications
+        currentMedications,
+        vitals: { systolicBp, diastolicBp, heartRate, killip }
       });
       setResult(review);
     } catch (err) {
@@ -155,6 +160,47 @@ export function MedicationsPage() {
             placeholder="Troponin I: 0.05 ng/mL. Creatinine 1.6 mg/dL. Potassium 5.6 mmol/L."
             className="min-h-[72px]"
           />
+        </Field>
+
+        <Field
+          label="Current vitals"
+          hint="Blood pressure and heart rate feed GRACE and the ASCVD equation; Killip class is the GRACE heart-failure item. Blank fields stay reported gaps."
+        >
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Input
+              value={systolicBp}
+              onChange={(e) => setSystolicBp(e.target.value)}
+              placeholder="Systolic BP"
+              inputMode="numeric"
+              aria-label="Systolic blood pressure in mmHg"
+            />
+            <Input
+              value={diastolicBp}
+              onChange={(e) => setDiastolicBp(e.target.value)}
+              placeholder="Diastolic BP"
+              inputMode="numeric"
+              aria-label="Diastolic blood pressure in mmHg"
+            />
+            <Input
+              value={heartRate}
+              onChange={(e) => setHeartRate(e.target.value)}
+              placeholder="Heart rate"
+              inputMode="numeric"
+              aria-label="Heart rate in beats per minute"
+            />
+            <select
+              className={inputClass}
+              value={killip}
+              onChange={(e) => setKillip(e.target.value)}
+              aria-label="Killip class"
+            >
+              <option value="">Killip…</option>
+              <option value="I">Killip I</option>
+              <option value="II">Killip II</option>
+              <option value="III">Killip III</option>
+              <option value="IV">Killip IV</option>
+            </select>
+          </div>
         </Field>
 
         <div className="grid grid-cols-2 gap-2">

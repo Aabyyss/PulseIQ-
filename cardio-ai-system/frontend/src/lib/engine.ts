@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-export type EngineProvider = "ollama" | "gemini" | "local" | "unknown";
+export type EngineProvider = "ollama" | "gemini" | "openai" | "local" | "unknown";
 export type EngineStatus = "checking" | "online" | "offline";
 
 export interface EngineState {
@@ -12,6 +12,7 @@ const PROVIDER_LABELS: Record<EngineProvider, string> = {
   local: "Built-in engine",
   ollama: "Local model",
   gemini: "Gemini",
+  openai: "Cloud model",
   unknown: "Unknown provider"
 };
 
@@ -20,7 +21,9 @@ export function providerLabel(provider: EngineProvider): string {
 }
 
 function normalise(value: unknown): EngineProvider {
-  return value === "ollama" || value === "gemini" || value === "local" ? value : "unknown";
+  return value === "ollama" || value === "gemini" || value === "openai" || value === "local"
+    ? value
+    : "unknown";
 }
 
 /**

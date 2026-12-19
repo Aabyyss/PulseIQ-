@@ -130,6 +130,10 @@ export function ConsultationPage() {
   const [conditions, setConditions] = useState("");
   const [currentMedications, setCurrentMedications] = useState("");
   const [pregnancy, setPregnancy] = useState<"" | "yes" | "no">("");
+  const [bpSystolic, setBpSystolic] = useState("");
+  const [bpDiastolic, setBpDiastolic] = useState("");
+  const [heartRate, setHeartRate] = useState("");
+  const [killip, setKillip] = useState("");
 
   const capture = useConsultationCapture(() => ({
     age: patientAge,
@@ -138,7 +142,8 @@ export function ConsultationPage() {
     conditions,
     allergies,
     currentMedications,
-    pregnancy
+    pregnancy,
+    vitals: { systolicBp: bpSystolic, diastolicBp: bpDiastolic, heartRate, killip }
   }));
   const {
     speaker,
@@ -442,7 +447,14 @@ export function ConsultationPage() {
     setScreenResult(null);
     setInsights("");
     try {
-      setScreenResult(await diagnoseText(trimmed, patientName.trim()));
+      setScreenResult(
+        await diagnoseText(trimmed, patientName.trim(), {
+          age: patientAge,
+          sex: patientGender,
+          reportText,
+          vitals: { systolicBp: bpSystolic, diastolicBp: bpDiastolic, heartRate, killip }
+        })
+      );
     } catch {
       setScreenError("The screening engine did not respond. Confirm the PulseIQ backend is listening on localhost:8000.");
     } finally {
@@ -854,6 +866,44 @@ export function ConsultationPage() {
           placeholder="Current medications (names or brands)"
           aria-label="Current medications"
         />
+        <div className="grid grid-cols-2 gap-2">
+          <input
+            className={inputClass}
+            value={bpSystolic}
+            onChange={(e) => setBpSystolic(e.target.value)}
+            placeholder="Systolic BP (mmHg)"
+            inputMode="numeric"
+            aria-label="Systolic blood pressure in mmHg"
+          />
+          <input
+            className={inputClass}
+            value={bpDiastolic}
+            onChange={(e) => setBpDiastolic(e.target.value)}
+            placeholder="Diastolic BP (mmHg)"
+            inputMode="numeric"
+            aria-label="Diastolic blood pressure in mmHg"
+          />
+          <input
+            className={inputClass}
+            value={heartRate}
+            onChange={(e) => setHeartRate(e.target.value)}
+            placeholder="Heart rate (bpm)"
+            inputMode="numeric"
+            aria-label="Heart rate in beats per minute"
+          />
+          <select
+            className={inputClass}
+            value={killip}
+            onChange={(e) => setKillip(e.target.value)}
+            aria-label="Killip class"
+          >
+            <option value="">Killip class…</option>
+            <option value="I">Killip I</option>
+            <option value="II">Killip II</option>
+            <option value="III">Killip III</option>
+            <option value="IV">Killip IV</option>
+          </select>
+        </div>
       </CardContent>
     </Card>
   );

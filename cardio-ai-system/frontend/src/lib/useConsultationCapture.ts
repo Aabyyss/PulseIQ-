@@ -16,7 +16,7 @@ import {
   type PainCharacteristics
 } from "@/lib/bodyPain";
 import { getConsultationSocketCandidates } from "@/lib/realtime";
-import { fetchLearnedVocabulary } from "@/lib/api";
+import { fetchLearnedVocabulary, vitalsPayload, type VitalsInput } from "@/lib/api";
 import type { MedicationReview, RealtimeConsultationEvent } from "@/lib/types";
 
 /**
@@ -33,6 +33,8 @@ export type LiveVisitContext = {
   allergies?: string;
   currentMedications?: string;
   pregnancy?: "" | "yes" | "no";
+  /** Measured blood pressure, heart rate and Killip class, when the doctor records them. */
+  vitals?: VitalsInput;
 };
 
 function splitList(value?: string): string[] {
@@ -56,7 +58,8 @@ function buildLivePatientContext(visit?: LiveVisitContext) {
     conditions: splitList(visit.conditions),
     allergies: splitList(visit.allergies),
     current_medications: splitList(visit.currentMedications),
-    pregnancy: visit.pregnancy === "yes" ? true : visit.pregnancy === "no" ? false : undefined
+    pregnancy: visit.pregnancy === "yes" ? true : visit.pregnancy === "no" ? false : undefined,
+    vitals: vitalsPayload(visit.vitals)
   };
 }
 
