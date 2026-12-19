@@ -11,8 +11,9 @@ score the same patient differently. That is the failure mode
 ``backend/encounter_context`` already exists to prevent for the medication
 rules, so the score inputs are assembled here, once:
 
-- **age / sex** from the visit details, and **race/ethnicity** because the
-  pooled cohort equations publish a different model for each.
+- **age / sex** from the visit details. No ethnicity group is collected or
+  inferred: the pooled cohort equations publish two sex-matched models, so
+  both are computed and the higher is reported with the other beside it.
 - **condition tags** from the recorded history *and* the wording itself, using
   the same condition vocabulary the medication layer uses.
 - **troponin** as a multiple of its assay ceiling, unit-aware
@@ -88,11 +89,6 @@ _ECG_DOCUMENTED = r"\b(?:ECG|EKG|electrocardiogram)\b|sinus\s+rhythm|normal\s+ca
 
 _CARDIAC_ARREST = r"\b(?:cardiac\s+arrest|arrested|asystole|pulseless\s+(?:VT|ventricular)|CPR)\b"
 
-
-# Race/ethnicity, because the pooled cohort equations publish one model per
-# group. Read from the record first, then from the wording.
-_AFRICAN_AMERICAN = r"\b(?:african[\s-]?american|afro[\s-]?caribbean|black)\b"
-_WHITE = r"\b(?:white|caucasian|european)\b"
 
 # Negative statements, so an explicitly documented absence is scored as absent
 # instead of being left missing. An ex-smoker is not a current smoker.
@@ -180,38 +176,6 @@ def _lipid_mg_dl(text: str, patient: dict, key: str) -> float | None:
         if converted is not None:
             return round(converted, 1)
     return None
-
-
-def _race_in(text: str) -> str | None:
-    """A group named in ``text``, or ``None`` when it names none of the published ones.
-
-    African American is tested first: the equations of the two groups differ, and a
-    text that names both (a family history line, or a record carrying two words for
-    one person) is read as the group whose coefficients are the higher of the two.
-    """
-    if re.search(_AFRICAN_AMERICAN, text, re.I):
-        return "african_american"
-    if re.search(_WHITE, text, re.I):
-        return "white"
-    return None
-
-
-def _race(patient: dict, narrative: str) -> str | None:
-    """The equation group's race/ethnicity term: ``"white"``, ``"african_american"`` or unknown.
-
-    The record decides, and the wording is only a fallback, because the pooled
-    cohort equations publish a separate coefficient set per group: a group the
-    record states is a fact about the patient, while a mention in the narrative is
-    an inference, and letting the inference win would let a line about family
-    history overrule the patient's own record. Nothing is assumed when neither
-    says: the score reports the fallback it used rather than choosing a group.
-    """
-    # A recorded value may arrive as prose ("African American"), as a slug
-    # ("african_american") or hyphenated ("African-American"), so separators are
-    # normalised before matching rather than making the caller guess a format.
-    recorded = str(patient.get("race") or patient.get("ethnicity") or "")
-    recorded = recorded.replace("_", " ").replace("-", " ").strip()
-    return _race_in(recorded) or _race_in(narrative)
 
 
 def _smoker(tags: list[str], narrative: str) -> bool | None:
@@ -383,7 +347,9 @@ def build_risk_scores(
     # ASCVD is the primary-prevention equation: it reads the lipid panel and the
     # BP-treatment, smoking and diabetes status alongside what the other scores
     # already use, and reports a ten-year probability instead of a point total.
-    race = _race(context, narrative)
+    # No ethnicity group is asked for or inferred from the wording. Passing
+    # ``None`` makes the equation compute both sex-matched models and report the
+    # higher one with the other beside it, so no group is assumed for the patient.
     total_cholesterol = _lipid_mg_dl(narrative, context, "total_cholesterol")
     hdl = _lipid_mg_dl(narrative, context, "hdl")
     bp_treated = _bp_treated(context, narrative, tags)
@@ -393,7 +359,7 @@ def build_risk_scores(
     ascvd = ascvd_score(
         age=age,
         sex=sex,
-        race=race,
+        race=None,
         total_cholesterol_mg_dl=total_cholesterol,
         hdl_mg_dl=hdl,
         systolic_bp=vitals.get("systolic_bp"),
@@ -417,7 +383,6 @@ def build_risk_scores(
         "inputs": {
             "age": age,
             "sex": sex,
-            "race": race,
             "total_cholesterol_mg_dl": total_cholesterol,
             "hdl_mg_dl": hdl,
             "bp_treated": bp_treated,

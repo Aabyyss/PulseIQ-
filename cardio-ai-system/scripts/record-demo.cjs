@@ -2,7 +2,7 @@
  * Records the PulseIQ demo video (light mode, 1440x940) in two takes:
  *   take 1 — storage notice → sign in → overview → live consultation:
  *            listening meter, an English line ("it pains in my heart") and an
- *            Urdu line, visit details including race/ethnicity, a report line
+ *            Urdu line, visit details including vitals, a report line
  *            that prints only total cholesterol and HDL (so the derived
  *            non-HDL appears, badged as computed), then Save visit and the
  *            thank-you page
@@ -42,7 +42,6 @@ const PASSWORD = "DemoPass123";
 const VISIT = {
   name: "Demo Patient",
   age: "58",
-  race: "african_american",
   conditions: "hypertension, prior MI 2021",
   allergies: "aspirin",
   medications: "metoprolol 25 mg",
@@ -175,7 +174,6 @@ async function login(page, noticeDwell) {
     await p1.getByLabel("Patient name").fill(VISIT.name);
     await p1.getByLabel("Patient age").fill(VISIT.age);
     await p1.getByLabel("Patient gender").selectOption("Male"); // this form spells its options out
-    await p1.getByLabel("Patient race or ethnicity").selectOption(VISIT.race);
     await p1.getByLabel("Known allergies").fill(VISIT.allergies);
     await p1.getByLabel("Conditions and history").fill(VISIT.conditions);
     await p1.getByLabel("Current medications").fill(VISIT.medications);
@@ -237,7 +235,6 @@ async function login(page, noticeDwell) {
   await p2.getByPlaceholder(/Troponin I/).fill(VISIT.report);
   await p2.getByLabel("Patient age").fill(VISIT.age);
   await p2.getByLabel("Patient sex").selectOption("male");
-  await p2.getByLabel("Patient race or ethnicity").selectOption(VISIT.race);
   await p2.getByLabel("Known allergies").fill(VISIT.allergies);
   await p2.getByLabel("Current medications").fill(VISIT.medications);
   await p2.getByPlaceholder(/Hypertension, prior MI/).fill(VISIT.conditions);

@@ -1,4 +1,5 @@
 import { authFetch } from "@/lib/authSession";
+import { vitalsPayload, type VitalsInput } from "@/lib/api";
 import type { FhirExportResult } from "@/lib/types";
 
 /**
@@ -21,6 +22,7 @@ export type FhirExportInput = {
   allergies: string;
   currentMedications: string;
   pregnancy?: "" | "yes" | "no";
+  vitals?: VitalsInput;
 };
 
 export type FhirExportOutcome = {
@@ -77,7 +79,8 @@ export async function exportFhirBundle(input: FhirExportInput): Promise<FhirExpo
       conditions: splitList(input.conditions),
       allergies: splitList(input.allergies),
       current_medications: splitList(input.currentMedications),
-      pregnancy: input.pregnancy === "yes" ? true : input.pregnancy === "no" ? false : undefined
+      pregnancy: input.pregnancy === "yes" ? true : input.pregnancy === "no" ? false : undefined,
+      vitals: vitalsPayload(input.vitals)
     })
   });
   if (!response.ok) {

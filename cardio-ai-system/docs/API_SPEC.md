@@ -559,7 +559,6 @@ is stored.
   "report_text": "Troponin I: 0.09 ng/mL. Potassium 5.8 mmol/L. eGFR 28. LVEF 30%",
   "age": "68",
   "sex": "male",
-  "race": "white",
   "conditions": ["hypertension", "prior MI"],
   "allergies": ["aspirin"],
   "current_medications": ["warfarin", "metoprolol 25 mg"],
@@ -571,7 +570,7 @@ is stored.
 | field | notes |
 |---|---|
 | text / report_text | narrative and lab/ECG text; concepts, mentioned medications and allergy phrases are extracted from them |
-| age / sex / race | visit details the review is scored from; `race` (`"white"` or `"african_american"`) selects the pooled cohort equation's model, and omitting it leaves the reported two-model fallback (ADR-024) |
+| age / sex | visit details the review is scored from; no ethnicity group is asked for or inferred — the pooled cohort equation reports the higher of its two sex-matched models with the other beside it |
 | conditions | free text or canonical tags — history phrasing ("stent 2023", "previous MI", "asthma") is mapped to tags |
 | current_medications | names or common brand names (Disprin, Concor, Crestor, Xarelto…), used for interaction screening and "already documented" detection |
 | labs | optional numeric additions/overrides (e.g. platelets, which the report parser does not cover) merged with values parsed from `report_text` |

@@ -730,7 +730,7 @@ def ascvd_score(
         )
     elif not reading["race_captured"]:
         note = (
-            "Race/ethnicity was not captured, so the higher of the two sex-matched equations is "
+            "No ethnicity group is recorded, so the higher of the two sex-matched equations is "
             f"shown and the other is reported as {reading['alternative']['group']} "
             f"({reading['alternative']['risk_pct']}%)."
         )

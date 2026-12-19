@@ -1,4 +1,5 @@
 import { authFetch } from "@/lib/authSession";
+import { vitalsPayload, type VitalsInput } from "@/lib/api";
 import type { RiskLevel } from "@/components/app/risk-pill";
 import { exportConsultationPdf } from "@/lib/pdfReport";
 import { saveConsultation } from "@/lib/history";
@@ -14,6 +15,8 @@ export type VisitMeta = {
   chiefComplaint: string;
   /** Patient consented to recording/analysis — stored with the visit. */
   consentObtained?: boolean;
+  /** Measured blood pressure, heart rate and Killip class — stored with the visit. */
+  vitals?: VitalsInput;
 };
 
 export type SaveVisitResult = {
@@ -103,6 +106,7 @@ export async function finishConsultation(input: {
       spoken_language: input.spokenLanguage,
       transcript: input.lines.map((line) => ({ speaker: line.speaker, text: line.text, timestamp: line.timestamp })),
       report,
+      vitals: vitalsPayload(input.meta.vitals),
       consent_obtained: input.meta.consentObtained ?? false,
       created_at: new Date().toISOString()
     });

@@ -46,6 +46,7 @@ type ConsultationRecord = {
   risk_level?: string;
   symptom_notes?: string[];
   spoken_language?: string;
+  vitals?: { systolic_bp?: number; diastolic_bp?: number; heart_rate?: number; killip?: string };
   transcript?: { speaker: string; text: string; timestamp?: string }[];
   report?: FinalReport;
 };
@@ -397,6 +398,25 @@ export function HistoryPage() {
                               </button>
                             </div>
                           </div>
+
+                          {visit.vitals && Object.keys(visit.vitals).length ? (
+                            <p className="mt-2 text-2xs text-faint">
+                              Vitals:{" "}
+                              {[
+                                visit.vitals.systolic_bp != null && visit.vitals.diastolic_bp != null
+                                  ? `BP ${visit.vitals.systolic_bp}/${visit.vitals.diastolic_bp} mmHg`
+                                  : visit.vitals.systolic_bp != null
+                                    ? `Systolic BP ${visit.vitals.systolic_bp} mmHg`
+                                    : visit.vitals.diastolic_bp != null
+                                      ? `Diastolic BP ${visit.vitals.diastolic_bp} mmHg`
+                                      : null,
+                                visit.vitals.heart_rate != null ? `HR ${visit.vitals.heart_rate} bpm` : null,
+                                visit.vitals.killip ? `Killip ${visit.vitals.killip}` : null
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </p>
+                          ) : null}
 
                           {visit.symptom_notes?.length ? (
                             <div className="mt-3 flex flex-wrap gap-1.5">

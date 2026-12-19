@@ -416,14 +416,12 @@ def test_the_diagnosis_layer_reports_the_scores_beside_the_model_band():
     assert medication["medications"]["pathway"]["urgency"] == "emergency"
 
 
-def test_the_record_decides_the_group_and_the_wording_only_fills_the_gap():
-    """A stated group is a fact about the patient; a mention in the narrative is not.
+def test_no_ethnicity_group_is_asked_for_or_inferred():
+    """The visit forms do not ask ethnicity and the wording does not infer it.
 
-    The two used to be matched over one combined string, so a family-history line
-    ("brother is African American") overruled a group the record stated — the
-    equation would score the patient on the other group's coefficients while
-    reporting that a race had been captured. The record now decides, and the
-    wording is read only when the record names no published group.
+    The pooled cohort equations publish two sex-matched models. With no group
+    recorded, the higher model is shown and the other is reported beside it,
+    whether an old record carries a race key or the narrative mentions one.
     """
     base = {
         "age": 55,
@@ -433,31 +431,22 @@ def test_the_record_decides_the_group_and_the_wording_only_fills_the_gap():
     }
     text = "routine risk review, non-smoker, no diabetes, brother is African American"
 
-    recorded = build_risk_scores(text, "", {**base, "race": "white"})
-    assert recorded["ascvd"]["group"] == "white men"
-    assert recorded["inputs"]["race"] == "white"
+    for patient in (
+        {**base, "race": "white"},
+        {**base, "race": "african_american"},
+        {**base, "ethnicity": "Caucasian"},
+        base,
+    ):
+        scores = build_risk_scores(text, "", patient)
+        ascvd = scores["ascvd"]
+        assert (ascvd["group"], ascvd["risk_pct"]) == ("African American men", 6.1)
+        assert ascvd["race_captured"] is False
+        assert ascvd["alternative"] == {"group": "white men", "risk_pct": 5.4}
+        assert "race" not in scores["inputs"]
 
-    # The record's own spelling does not matter: prose, slug and hyphenated all read.
-    assert build_risk_scores("", "", {**base, "race": "African-American"})["inputs"]["race"] == "african_american"
-    assert build_risk_scores("", "", {**base, "race": "african_american"})["inputs"]["race"] == "african_american"
-    assert build_risk_scores("", "", {**base, "ethnicity": "Caucasian"})["inputs"]["race"] == "white"
 
-    # A value that names no published group leaves the wording to speak...
-    assert build_risk_scores("patient is black", "", {**base, "race": "Asian"})["inputs"]["race"] == "african_american"
-    # ...and with nothing said at all the group stays unknown, not guessed.
-    assert build_risk_scores("", "", base)["inputs"]["race"] is None
-
-
-def test_the_medication_review_scores_the_group_the_record_states():
-    """A recorded group is what the equation selects its model from (ADR-024).
-
-    The form field is only worth having if it reaches the equation: a stated
-    group must select that group's coefficients in the review the medication
-    screen reports, and the review must name the model it used, because a
-    ten-year risk means nothing without knowing which coefficient set produced
-    it. An unrecorded group is untouched behaviour: the higher of the two
-    sex-matched models, with the other one reported beside it.
-    """
+def test_the_medication_review_ignores_any_recorded_group():
+    """No ethnicity group is collected, so every encounter reports both models."""
     patient = {
         "age": 55,
         "sex": "male",
@@ -466,22 +455,13 @@ def test_the_medication_review_scores_the_group_the_record_states():
     }
     text = "routine risk review, non-smoker, no diabetes"
 
-    stated = run_medication_review(text=text, patient={**patient, "race": "african_american"})
-    ascvd = stated["risk_scores"]["ascvd"]
-    assert (ascvd["group"], ascvd["risk_pct"]) == ("African American men", 6.1)
-    assert (ascvd["race_captured"], ascvd["alternative"]) == (True, None)
-    assert stated["risk_scores"]["inputs"]["race"] == "african_american"
-
-    # The other published group is a different equation, not a different label.
-    other_group = run_medication_review(text=text, patient={**patient, "race": "white"})
-    assert other_group["risk_scores"]["ascvd"]["risk_pct"] == 5.4
-
-    unrecorded = run_medication_review(text=text, patient={**patient, "race": ""})
-    fallback = unrecorded["risk_scores"]["ascvd"]
-    assert (fallback["group"], fallback["risk_pct"]) == ("African American men", 6.1)
-    assert fallback["race_captured"] is False
-    assert fallback["alternative"] == {"group": "white men", "risk_pct": 5.4}
-    assert unrecorded["risk_scores"]["inputs"]["race"] is None
+    for race in ("african_american", "white", ""):
+        review = run_medication_review(text=text, patient={**patient, "race": race})
+        ascvd = review["risk_scores"]["ascvd"]
+        assert (ascvd["group"], ascvd["risk_pct"]) == ("African American men", 6.1)
+        assert ascvd["race_captured"] is False
+        assert ascvd["alternative"] == {"group": "white men", "risk_pct": 5.4}
+        assert "race" not in review["risk_scores"]["inputs"]
 
 
 def test_the_live_frame_carries_the_same_scores_the_review_used():
@@ -618,7 +598,7 @@ def test_race_not_captured_reports_the_higher_sex_matched_equation():
     assert both["risk_pct"] == 6.1 and both["group"] == "African American men"
     assert both["race_captured"] is False
     assert both["alternative"] == {"group": "white men", "risk_pct": 5.4}
-    assert "Race/ethnicity was not captured" in both["note"]
+    assert "No ethnicity group is recorded" in both["note"]
 
 
 def test_inputs_outside_the_derived_range_are_flagged_not_hidden():
@@ -655,8 +635,9 @@ def test_the_encounter_assembles_the_equation_from_the_record_and_the_wording():
         patient={"age": "55", "sex": "Male"},
     )
     assert scores["ascvd"]["complete"] is True
-    assert scores["ascvd"]["risk_pct"] == 5.4
-    assert scores["ascvd"]["group"] == "white men"
+    assert scores["ascvd"]["risk_pct"] == 6.1
+    assert scores["ascvd"]["group"] == "African American men"
+    assert scores["ascvd"]["alternative"] == {"group": "white men", "risk_pct": 5.4}
     assert scores["inputs"]["current_smoker"] is False
     assert scores["inputs"]["diabetes_status"] is False
 
@@ -736,7 +717,7 @@ def test_the_primary_prevention_statin_is_graded_by_the_equation():
 
 def test_a_below_threshold_equation_says_why_a_statin_is_not_automatic():
     scores = _ascvd_encounter()
-    assert scores["ascvd"]["risk_pct"] == 5.4
+    assert scores["ascvd"]["risk_pct"] == 6.1
 
     review = review_medications(conditions=["dyslipidemia"], age=55, sex="Male", risk_scores=scores)
     offered = {rec["drug"] for rec in review["recommendations"]}
@@ -758,27 +739,17 @@ def test_an_ungradable_equation_is_named_when_a_laboratory_panel_arrived():
     assert any("ASCVD 10-year risk incomplete" in item for item in review["missing_information"])
 
 
-def test_a_recorded_race_selects_the_model_group_whatever_its_format():
-    for recorded in ("african_american", "African-American", "African American", "Black"):
+def test_a_recorded_race_no_longer_selects_a_model_group():
+    """A race key left in an old record is ignored; both models are reported."""
+    for recorded in ("african_american", "African-American", "African American", "Black", "white"):
         scores = _ascvd_encounter(
             encounter_text="chest discomfort, never smoked, not diabetic",
             report_text="BP 150/90. Total cholesterol 213 mg/dL, HDL 50 mg/dL.",
             patient={"age": "68", "sex": "Male", "race": recorded},
         )
-        assert scores["ascvd"]["group"] == "African American men", recorded
-        assert scores["ascvd"]["race_captured"] is True
-        assert scores["ascvd"]["alternative"] is None
-
-    # With no race recorded the higher of the two sex-matched models is shown,
-    # which here is the white-men equation rather than an assumption about race.
-    unstated = _ascvd_encounter(
-        encounter_text="chest discomfort, never smoked, not diabetic",
-        report_text="BP 150/90. Total cholesterol 213 mg/dL, HDL 50 mg/dL.",
-        patient={"age": "68", "sex": "Male"},
-    )
-    assert unstated["ascvd"]["group"] == "white men"
-    assert unstated["ascvd"]["alternative"] == {"group": "African American men", "risk_pct": 14.6}
-    assert unstated["ascvd"]["risk_pct"] > unstated["ascvd"]["alternative"]["risk_pct"]
+        assert scores["ascvd"]["group"] == "white men", recorded
+        assert scores["ascvd"]["race_captured"] is False, recorded
+        assert scores["ascvd"]["alternative"] == {"group": "African American men", "risk_pct": 14.6}
 
 
 def test_the_medication_context_hands_the_equation_mgdl_not_a_bare_mmol_value():

@@ -314,6 +314,69 @@ def build_fhir_bundle(payload: dict[str, Any] | None = None) -> dict[str, Any]:
         })
 
     observations: list[dict[str, Any]] = []
+    # Vital signs recorded in the visit form become their own Observations, so
+    # blood pressure, heart rate and Killip class are not lost on export. The
+    # labels are text-only: this codebase has no curated LOINC table and will
+    # not guess a code for a measured value.
+    vitals = data.get("vitals") if isinstance(data.get("vitals"), dict) else {}
+    vital_specs = (
+        ("systolic_bp", "Systolic blood pressure", "mmHg"),
+        ("diastolic_bp", "Diastolic blood pressure", "mmHg"),
+        ("heart_rate", "Heart rate", "/min"),
+    )
+    for key, label, unit in vital_specs:
+        raw = vitals.get(key) if isinstance(vitals, dict) else None
+        if raw is None or str(raw).strip() == "":
+            continue
+        try:
+            number = float(str(raw).strip())
+        except (TypeError, ValueError):
+            missing.append(
+                f"Vital sign '{label}' was recorded as '{raw}' and is not a number — omitted rather than guessed."
+            )
+            continue
+        if number != number or number <= 0:  # NaN or a non-physiological value
+            missing.append(
+                f"Vital sign '{label}' was recorded as '{raw}' and is not a positive number — omitted rather than guessed."
+            )
+            continue
+        observations.append({
+            "resourceType": "Observation",
+            "id": _new_id(),
+            "meta": patient["meta"],
+            "status": "final",
+            "category": [{"coding": [{"system": _OBSERVATION_CATEGORY, "code": "vital-signs"}]}],
+            "code": _text_concept(label),
+            "subject": _ref(patient),
+            "encounter": _ref(encounter),
+            "effectiveDateTime": _iso_datetime(visit_date_raw, today),
+            "valueQuantity": {"value": number, "unit": unit},
+        })
+    killip_raw = vitals.get("killip") if isinstance(vitals, dict) else None
+    killip_value = str(killip_raw or "").strip().upper()
+    if killip_value:
+        if killip_value in ("I", "II", "III", "IV"):
+            observations.append({
+                "resourceType": "Observation",
+                "id": _new_id(),
+                "meta": patient["meta"],
+                "status": "final",
+                "category": [{"coding": [{"system": _OBSERVATION_CATEGORY, "code": "vital-signs"}]}],
+                "code": _text_concept("Killip class"),
+                "subject": _ref(patient),
+                "encounter": _ref(encounter),
+                "effectiveDateTime": _iso_datetime(visit_date_raw, today),
+                "valueString": f"Killip class {killip_value}",
+            })
+        else:
+            missing.append(
+                f"Killip class '{killip_raw}' is not one of I-IV — omitted rather than guessed."
+            )
+    if not vitals:
+        missing.append(
+            "No vital signs recorded — blood pressure, heart rate and Killip class are not represented."
+        )
+
     for value in labs:
         interpretation = _INTERPRETATION_CODES.get(str(value.get("status") or "").lower())
         observation: dict[str, Any] = {

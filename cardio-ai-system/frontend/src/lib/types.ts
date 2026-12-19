@@ -251,7 +251,7 @@ export type AscvdScore = {
   /** Which of the four published models produced the number. */
   group: string | null;
   race_captured: boolean | null;
-  /** The other sex-matched model, when race/ethnicity was not captured. */
+  /** The other sex-matched model, always shown because no ethnicity group is recorded. */
   alternative: { group: string; risk_pct: number } | null;
   linear_predictor: { sum: number; mean: number; baseline_survival: number } | null;
   in_range: boolean;
@@ -272,7 +272,6 @@ export type RiskScores = {
   inputs: {
     age: number | null;
     sex: string | null;
-    race?: string | null;
     total_cholesterol_mg_dl?: number | null;
     hdl_mg_dl?: number | null;
     bp_treated?: boolean;
