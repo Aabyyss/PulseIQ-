@@ -1,6 +1,6 @@
 # The exact Python toolchain the green run resolved.
 #
-# Source: workflow run #8 of "Toolchain drift" (commit b89a257, 2026-12-07) --
+# Source: workflow run #12 of "Toolchain drift" (commit cf8f7c2, 2026-12-19) --
 # the "Install from the floors, without the lock" step, Python 3.12.16 on
 # ubuntu-24.04. Every entry is what `pip install -r requirements-dev.txt`
 # actually installed that day, not what the floors allow, because the floors
@@ -9,7 +9,9 @@
 #
 # That run is also the proof the move was safe rather than hoped for: its suite
 # passed 601 cases on exactly these versions, installed with no constraint at
-# all, before any of them were written here.
+# all, before any of them were written here. scikit-learn stays on 1.9.1: the
+# floor is capped below 1.10 there because the shipped model pickle cannot be
+# loaded by 1.10.
 #
 # Used as constraints, not as a requirements file:
 #
@@ -38,23 +40,25 @@ cloudpathlib==0.26.0
 cloudpickle==3.1.3
 confection==1.3.4
 cymem==2.0.16
-fastapi==0.165.2
+fastapi==0.168.3
 h11==0.16.0
 httpcore==1.0.9
+httpcore2==2.18.1
 httptools==0.9.0
 httpx==0.29.0
-idna==3.21
+httpx2==2.18.1
+idna==3.22
 imageio-ffmpeg==0.8.2
 iniconfig==2.3.1
 jinja2==3.1.6
 joblib==1.6.0
-markdown-it-py==4.3.0
+markdown-it-py==4.4.0
 markupsafe==3.0.4
 mdurl==0.1.2
 murmurhash==1.0.16
-narwhals==2.30.0
+narwhals==2.31.0
 numpy==2.5.5
-opentelemetry-api==1.46.1
+opentelemetry-api==1.46.2
 packaging==26.4
 pandas==3.1.2
 pluggy==1.7.0
@@ -65,7 +69,7 @@ pygments==2.21.0
 pytest==9.2.0
 python-dateutil==4.0.0
 python-dotenv==1.2.4
-pyyaml==6.0.4
+pyyaml==6.0.5
 requests==2.34.2
 rich==15.0.0
 scikit-learn==1.9.1
@@ -74,24 +78,25 @@ setuptools==84.2.1
 shap==0.54.1
 shellingham==1.5.4
 slicer==0.0.8
-smart-open==10.0.3
-spacy==3.8.18
+smart-open==10.0.5
+spacy==3.8.21
 spacy-legacy==3.0.12
 spacy-loggers==1.0.5
 srsly==2.5.6
-starlette==1.10.0
-thinc==8.3.14
+starlette==1.11.1
+thinc==10.0.0
 threadpoolctl==3.8.0
-tqdm==4.70.1
-typer==0.29.3
+tqdm==4.70.2
+truststore==0.10.5
+typer==0.29.5
 typing-extensions==4.16.0
 typing-inspection==0.4.5
 tzdata==2026.6
-urllib3==2.8.0
-uvicorn==0.56.0
-uvloop==0.23.0
+urllib3==2.8.1
+uvicorn==0.58.0
+uvloop==0.24.0
 wasabi==1.1.3
 watchfiles==1.3.0
-weasel==1.0.1
+weasel==1.1.0
 websockets==17.4
 wrapt==2.5.2
