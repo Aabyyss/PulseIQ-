@@ -348,6 +348,18 @@ def test_the_export_carries_findings_not_the_transcript():
     assert "chest pain" in document.lower()
 
 
+def test_recorded_vitals_including_weight_become_text_labelled_observations():
+    payload = dict(PAYLOAD, vitals={"systolic_bp": 128, "diastolic_bp": 82, "heart_rate": 76, "weight_kg": 78.5, "killip": "I"})
+    result = build_fhir_bundle(payload)
+    observations = _resources(result, "Observation")
+    weight = _by_code(observations, "Body weight")
+    assert len(weight) == 1
+    assert weight[0]["valueQuantity"] == {"value": 78.5, "unit": "kg"}
+    assert weight[0]["category"][0]["coding"][0]["code"] == "vital-signs"
+    assert "coding" not in weight[0]["code"]
+    assert len(_by_code(observations, "Killip class")) == 1
+
+
 def test_the_disclaimer_travels_with_every_export():
     result = build_fhir_bundle(PAYLOAD)
     assert "Decision-support" in result["disclaimer"]

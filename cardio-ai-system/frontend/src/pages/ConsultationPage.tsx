@@ -131,6 +131,7 @@ export function ConsultationPage() {
   const [bpSystolic, setBpSystolic] = useState("");
   const [bpDiastolic, setBpDiastolic] = useState("");
   const [heartRate, setHeartRate] = useState("");
+  const [weightKg, setWeightKg] = useState("");
   const [killip, setKillip] = useState("");
 
   const capture = useConsultationCapture(() => ({
@@ -140,7 +141,7 @@ export function ConsultationPage() {
     allergies,
     currentMedications,
     pregnancy,
-    vitals: { systolicBp: bpSystolic, diastolicBp: bpDiastolic, heartRate, killip }
+    vitals: { systolicBp: bpSystolic, diastolicBp: bpDiastolic, heartRate, weightKg, killip }
   }));
   const {
     speaker,
@@ -382,7 +383,7 @@ export function ConsultationPage() {
           allergies,
           currentMedications,
           pregnancy,
-          vitals: { systolicBp: bpSystolic, diastolicBp: bpDiastolic, heartRate, killip }
+          vitals: { systolicBp: bpSystolic, diastolicBp: bpDiastolic, heartRate, weightKg, killip }
         })
       );
     } catch {
@@ -406,7 +407,7 @@ export function ConsultationPage() {
           doctorName,
           chiefComplaint: chiefComplaint.trim() || symptoms.join(", ") || "—",
           consentObtained: consentGiven,
-          vitals: { systolicBp: bpSystolic, diastolicBp: bpDiastolic, heartRate, killip }
+          vitals: { systolicBp: bpSystolic, diastolicBp: bpDiastolic, heartRate, weightKg, killip }
         },
         riskLevel,
         lines,
@@ -454,7 +455,7 @@ export function ConsultationPage() {
           age: patientAge,
           sex: patientGender,
           reportText,
-          vitals: { systolicBp: bpSystolic, diastolicBp: bpDiastolic, heartRate, killip }
+          vitals: { systolicBp: bpSystolic, diastolicBp: bpDiastolic, heartRate, weightKg, killip }
         })
       );
     } catch {
@@ -857,6 +858,14 @@ export function ConsultationPage() {
             placeholder="Heart rate (bpm)"
             inputMode="numeric"
             aria-label="Heart rate in beats per minute"
+          />
+          <input
+            className={inputClass}
+            value={weightKg}
+            onChange={(e) => setWeightKg(e.target.value)}
+            placeholder="Weight (kg)"
+            inputMode="numeric"
+            aria-label="Weight in kilograms"
           />
           <select
             className={inputClass}

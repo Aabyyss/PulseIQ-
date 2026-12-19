@@ -15,7 +15,7 @@ export type VisitMeta = {
   chiefComplaint: string;
   /** Patient consented to recording/analysis — stored with the visit. */
   consentObtained?: boolean;
-  /** Measured blood pressure, heart rate and Killip class — stored with the visit. */
+  /** Measured blood pressure, heart rate, weight and Killip class — stored with the visit. */
   vitals?: VitalsInput;
 };
 

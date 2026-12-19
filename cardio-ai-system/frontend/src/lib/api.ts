@@ -16,6 +16,8 @@ export type VitalsInput = {
   systolicBp?: string;
   diastolicBp?: string;
   heartRate?: string;
+  /** Body weight in kilograms. */
+  weightKg?: string;
   /** Killip class I-IV — the GRACE heart-failure item. */
   killip?: string;
 };
@@ -27,16 +29,18 @@ function parseVital(value?: string): number | undefined {
   return Number.isFinite(number) ? number : undefined;
 }
 
-/** Wire shape of the vitals: `{ systolic_bp, diastolic_bp, heart_rate, killip }` or undefined. */
+/** Wire shape of the vitals: `{ systolic_bp, diastolic_bp, heart_rate, weight_kg, killip }` or undefined. */
 export function vitalsPayload(vitals?: VitalsInput): Record<string, number | string> | undefined {
   if (!vitals) return undefined;
   const out: Record<string, number | string> = {};
   const systolic = parseVital(vitals.systolicBp);
   const diastolic = parseVital(vitals.diastolicBp);
   const heartRate = parseVital(vitals.heartRate);
+  const weightKg = parseVital(vitals.weightKg);
   if (systolic !== undefined) out.systolic_bp = systolic;
   if (diastolic !== undefined) out.diastolic_bp = diastolic;
   if (heartRate !== undefined) out.heart_rate = heartRate;
+  if (weightKg !== undefined) out.weight_kg = weightKg;
   const killip = (vitals.killip ?? "").trim().toUpperCase();
   if (killip) out.killip = killip;
   return Object.keys(out).length ? out : undefined;
@@ -230,7 +234,7 @@ export type MedicationReviewInput = {
   conditions: string;
   allergies: string;
   currentMedications: string;
-  /** Current blood pressure, heart rate and Killip class, when measured. */
+  /** Current blood pressure, heart rate, weight and Killip class, when measured. */
   vitals?: VitalsInput;
 };
 

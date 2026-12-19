@@ -315,14 +315,15 @@ def build_fhir_bundle(payload: dict[str, Any] | None = None) -> dict[str, Any]:
 
     observations: list[dict[str, Any]] = []
     # Vital signs recorded in the visit form become their own Observations, so
-    # blood pressure, heart rate and Killip class are not lost on export. The
-    # labels are text-only: this codebase has no curated LOINC table and will
-    # not guess a code for a measured value.
+    # blood pressure, heart rate, weight and Killip class are not lost on
+    # export. The labels are text-only: this codebase has no curated LOINC
+    # table and will not guess a code for a measured value.
     vitals = data.get("vitals") if isinstance(data.get("vitals"), dict) else {}
     vital_specs = (
         ("systolic_bp", "Systolic blood pressure", "mmHg"),
         ("diastolic_bp", "Diastolic blood pressure", "mmHg"),
         ("heart_rate", "Heart rate", "/min"),
+        ("weight_kg", "Body weight", "kg"),
     )
     for key, label, unit in vital_specs:
         raw = vitals.get(key) if isinstance(vitals, dict) else None
@@ -374,7 +375,7 @@ def build_fhir_bundle(payload: dict[str, Any] | None = None) -> dict[str, Any]:
             )
     if not vitals:
         missing.append(
-            "No vital signs recorded — blood pressure, heart rate and Killip class are not represented."
+            "No vital signs recorded — blood pressure, heart rate, weight and Killip class are not represented."
         )
 
     for value in labs:

@@ -640,6 +640,7 @@ the narrative, the report text or the patient context is required:
   "allergies": ["aspirin"],
   "current_medications": ["warfarin 5 mg"],
   "pregnancy": false,
+  "vitals": { "systolic_bp": 120, "diastolic_bp": 80, "heart_rate": 82, "weight_kg": 78, "killip": "I" },
   "report": { …the /final-report payload, optional… }
 }
 ```
@@ -649,6 +650,7 @@ the narrative, the report text or the patient context is required:
 | conditions | free text or canonical tags; history phrasing is mapped to canonical problems, and unrecognised entries are exported as written |
 | allergies / current_medications | recorded lists; placeholders ("none", "NKDA") are never emitted as clinical records |
 | pregnancy | `true`/`false` when recorded; absent means *not recorded* |
+| vitals | optional measured vitals — blood pressure, heart rate, weight (`weight_kg`) and Killip class become text-labelled vital-signs Observations |
 | report | when supplied, its sections become the documented consultation note instead of the deterministic SOAP note |
 
 **200**
@@ -675,7 +677,7 @@ Resources emitted, and what keeps each one reviewable:
 | Practitioner | the clinician named on the visit | — |
 | Encounter | the visit itself (ambulatory, `period.start`, `reasonCode` = chief complaint) | — |
 | Condition | reported symptoms (SNOMED/UMLS from the curated knowledge-graph map) and recorded history | `verificationStatus: provisional` (symptoms, noted "not a diagnosis") / `unconfirmed` (history, text-only code) |
-| Observation | laboratory values from `report_text` (quantity, unit text, reference range, interpretation) plus the screening risk band | the band is a `survey` Observation whose code says decision-support |
+| Observation | laboratory values from `report_text` (quantity, unit text, reference range, interpretation), recorded vital signs (BP, heart rate, weight, Killip) plus the screening risk band | the band is a `survey` Observation whose code says decision-support |
 | AllergyIntolerance | each reported drug allergy | `verificationStatus: unconfirmed`, `criticality: unable-to-assess` |
 | MedicationStatement | the documented current medications | `status: active` — recorded, not prescribed here |
 | DetectedIssue | the medication safety findings (allergy conflicts, condition/laboratory blocks, interactions) | `status: preliminary`, `severity` `high`/`moderate`, mitigation = the alternative route |

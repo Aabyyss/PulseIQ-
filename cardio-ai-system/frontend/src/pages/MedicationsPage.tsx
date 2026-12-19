@@ -92,6 +92,7 @@ export function MedicationsPage() {
   const [systolicBp, setSystolicBp] = useState("");
   const [diastolicBp, setDiastolicBp] = useState("");
   const [heartRate, setHeartRate] = useState("");
+  const [weightKg, setWeightKg] = useState("");
   const [killip, setKillip] = useState("");
 
   const [result, setResult] = useState<MedicationReview | null>(null);
@@ -118,7 +119,7 @@ export function MedicationsPage() {
         conditions,
         allergies,
         currentMedications,
-        vitals: { systolicBp, diastolicBp, heartRate, killip }
+        vitals: { systolicBp, diastolicBp, heartRate, weightKg, killip }
       });
       setResult(review);
     } catch (err) {
@@ -161,9 +162,9 @@ export function MedicationsPage() {
 
         <Field
           label="Current vitals"
-          hint="Blood pressure and heart rate feed GRACE and the ASCVD equation; Killip class is the GRACE heart-failure item. Blank fields stay reported gaps."
+          hint="Blood pressure and heart rate feed GRACE and the ASCVD equation; Killip class is the GRACE heart-failure item. Weight is recorded with the encounter. Blank fields stay reported gaps."
         >
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             <Input
               value={systolicBp}
               onChange={(e) => setSystolicBp(e.target.value)}
@@ -184,6 +185,13 @@ export function MedicationsPage() {
               placeholder="Heart rate"
               inputMode="numeric"
               aria-label="Heart rate in beats per minute"
+            />
+            <Input
+              value={weightKg}
+              onChange={(e) => setWeightKg(e.target.value)}
+              placeholder="Weight (kg)"
+              inputMode="numeric"
+              aria-label="Weight in kilograms"
             />
             <select
               className={inputClass}

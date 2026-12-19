@@ -31,7 +31,7 @@ export type LiveVisitContext = {
   allergies?: string;
   currentMedications?: string;
   pregnancy?: "" | "yes" | "no";
-  /** Measured blood pressure, heart rate and Killip class, when the doctor records them. */
+  /** Measured blood pressure, heart rate, weight and Killip class, when the doctor records them. */
   vitals?: VitalsInput;
 };
 

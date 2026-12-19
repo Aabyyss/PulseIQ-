@@ -46,7 +46,7 @@ type ConsultationRecord = {
   risk_level?: string;
   symptom_notes?: string[];
   spoken_language?: string;
-  vitals?: { systolic_bp?: number; diastolic_bp?: number; heart_rate?: number; killip?: string };
+  vitals?: { systolic_bp?: number; diastolic_bp?: number; heart_rate?: number; weight_kg?: number; killip?: string };
   transcript?: { speaker: string; text: string; timestamp?: string }[];
   report?: FinalReport;
 };
@@ -411,6 +411,7 @@ export function HistoryPage() {
                                       ? `Diastolic BP ${visit.vitals.diastolic_bp} mmHg`
                                       : null,
                                 visit.vitals.heart_rate != null ? `HR ${visit.vitals.heart_rate} bpm` : null,
+                                visit.vitals.weight_kg != null ? `Weight ${visit.vitals.weight_kg} kg` : null,
                                 visit.vitals.killip ? `Killip ${visit.vitals.killip}` : null
                               ]
                                 .filter(Boolean)
