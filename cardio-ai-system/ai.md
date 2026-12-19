@@ -6,15 +6,18 @@
 
 PulseIQ: local-first cardiac screening + consultation workspace.
 FastAPI backend on :8000, React 18 + Vite + TypeScript frontend on :5173.
-No database. No auth. No API keys required. 17 rule-grounded clinical
-agents under agents/. Model artifact under models/.
+Per-clinician accounts with a local SQLite store (backend/data/pulseiq.db).
+No API keys required; the doctor may optionally plug in Ollama, Google Gemini
+or an OpenAI-compatible cloud API (Settings → AI engine or env vars).
+20 rule-grounded clinical modules under agents/ (plus a sklearn compatibility
+helper). Model artifact under models/.
 
 ## Rules you must not break
 
 1. Zero-key guarantee: every LLM-powered feature must degrade to the
    built-in rule engine (backend/ai_assistant.py `_local_*` functions).
-   New LLM features implement the same three-tier pattern
-   (local → Ollama auto-detect → Gemini-if-key).
+   New LLM features implement the same tiered pattern
+   (local → Ollama → Gemini / OpenAI-compatible when configured).
 2. spaCy is optional. Symptom extraction is a curated dictionary
    (agents/nlp_symptom_agent.py). Never gate pipeline behaviour on spaCy.
 3. Pipeline entry is orchestrator.run_diagnosis_from_text only. Routes in
@@ -26,8 +29,9 @@ agents under agents/. Model artifact under models/.
    train_model.py asserts label polarity and de-duplicates before splitting.
    Never remove those assertions. Feature values must stay in the UCI codebook
    (cp 1-4, thal 3/6/7, slope 1-3), or the model sees values it never learned.
-6. No server-side persistence of patient data. Frontend history in
-   localStorage, capped at 20 entries.
+6. Patient data is stored only in the local, owner-scoped SQLite store
+   (backend/data/pulseiq.db, gitignored) and the separate learned-vocabulary
+   store. Never commit either file or write patient data anywhere else.
 7. Domain errors: HTTP 200 + {"error": "..."} per docs/API_SPEC.md.
 8. Doc sync: route/payload changes → docs/API_SPEC.md; dependency changes →
    docs/TECH_STACK.md; decision reversals → docs/ADR.md (new ADR at bottom).

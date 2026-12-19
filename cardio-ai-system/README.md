@@ -60,7 +60,7 @@ your machine only. The built-in clinical engine works fully offline; an optional
 
 ```bash
 pip install -r requirements-dev.txt   # pytest, httpx, ffmpeg — the test/tooling set
-python -m pytest backend -q           # 259 cases
+python -m pytest backend -q           # 601 cases
 cd frontend && npm ci && npm run test # vitest: extraction, session, meta, PDF layout
 ```
 

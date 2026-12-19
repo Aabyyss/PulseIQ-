@@ -304,8 +304,9 @@ async function ensureAccount(baseUrl) {
     };
     const visitsBefore = await countOf();
 
-    await page.getByPlaceholder(/transcript line instead of speaking/).fill(TRANSCRIPT_LINE);
-    await page.getByRole("button", { name: "Submit line" }).click();
+    const lineInput = page.getByLabel("Transcript line");
+    await lineInput.fill(TRANSCRIPT_LINE);
+    await lineInput.press("Enter");
     await saveBtn.waitFor({ state: "visible", timeout: 15000 });
     await page.waitForFunction(
       () => {

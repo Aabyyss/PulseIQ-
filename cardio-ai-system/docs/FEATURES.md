@@ -13,7 +13,7 @@ app runs under.
 - **Consultation capture** — typed or dictated, nine languages, live concept
   chips, body map, risk estimate and guidance updating as the transcript grows.
   Quick and full modes on one screen.
-- **Risk estimation** — a gradient-boosted model over 13 mapped features, with
+- **Risk estimation** — a random-forest model (300 trees) over 13 mapped features, with
   per-feature attribution and a triage band rather than a bare probability.
 - **Hands-free finish** — "save visit" ends the session without the mouse; the
   saved record carries concepts, not the raw sentence.

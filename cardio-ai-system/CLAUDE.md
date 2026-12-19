@@ -6,14 +6,17 @@ consistent with the architecture documented in `docs/`.
 ## Project in one line
 
 Local-first clinical screening workspace: FastAPI backend (port 8000) +
-React 18/Vite frontend (port 5173). No database, no auth, no API keys
-required. Rules-driven 18-agent pipeline + optional LLM tier.
+React 18/Vite frontend (port 5173). Per-clinician accounts and local SQLite
+storage (backend/data/pulseiq.db). No API keys required; optional AI providers
+are Ollama, Google Gemini or an OpenAI-compatible cloud API (Settings → AI
+engine or env vars). 20 rule-grounded agent modules + a sklearn helper.
 
 ## Non-negotiables
 
 1. **Never require an API key or network.** Every LLM feature must keep its
    `_local_*` fallback in `backend/ai_assistant.py`. New LLM features follow
-   the same three-tier pattern (local → Ollama → Gemini).
+   the same tiered pattern (local → Ollama → Gemini / OpenAI-compatible when
+   configured).
 2. **Never make the pipeline depend on spaCy.** The dictionary matcher in
    `agents/nlp_symptom_agent.py` is the contract (ADR-007). spaCy is optional
    garnish — some machines block its native wheels.
@@ -35,8 +38,10 @@ required. Rules-driven 18-agent pipeline + optional LLM tier.
    in the UCI codebook (`cp` 1–4, `thal` 3/6/7, `slope` 1–3);
    `test_feature_encoding.py` enforces it for everything the symptom mapper
    emits.
-7. **Privacy:** no patient identifiers in new persistence. Frontend history
-   stays in localStorage (max 20). No server-side storage without a new ADR.
+7. **Privacy:** no patient identifiers in new persistence. Saved visits,
+   screenings and notes stay in the owner-scoped SQLite store
+   (`backend/data/pulseiq.db`, gitignored); the browser keeps only the session
+   token and cached profile. New storage surfaces need a new ADR.
 
 ## Where things live
 

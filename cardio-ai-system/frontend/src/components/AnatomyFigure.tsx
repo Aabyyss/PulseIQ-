@@ -328,8 +328,8 @@ const HEART_LABELS: HeartLabelSpec[] = [
 export function HeartDetail() {
   return (
     <div className="space-y-2">
-      <div className="rounded-lg border border-line bg-inset p-3">
-        <svg viewBox="-18 8 136 96" className="mx-auto h-[340px] w-auto" role="img" aria-label="Heart anatomy — chambers, valves, conduction system and coronary arteries">
+      <div className="overflow-hidden rounded-lg border border-line bg-inset p-3">
+        <svg viewBox="-18 8 136 96" className="mx-auto block h-auto max-h-[340px] w-full max-w-full" role="img" aria-label="Heart anatomy — chambers, valves, conduction system and coronary arteries">
           <defs>
             <radialGradient id="heartBody" cx="38%" cy="32%" r="80%">
               <stop offset="0%" stopColor="#C4574E" />

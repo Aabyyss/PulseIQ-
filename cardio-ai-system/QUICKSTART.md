@@ -17,14 +17,15 @@ configuration**. Everything runs locally on your machine, free forever.
 
 ## How the free AI works
 
-PulseIQ uses a **three-tier AI strategy — no key ever required**:
+PulseIQ uses a **tiered AI strategy — no key ever required**:
 
 1. **Local engine (always on)** — built-in rule-based clinical language engine handles
    insights, copilot plans, reports, and translations entirely offline.
 2. **Ollama (optional, free)** — for richer LLM responses, install [Ollama](https://ollama.com)
    and run `ollama pull llama3.2`. PulseIQ auto-detects it and upgrades automatically.
-3. **Gemini (optional)** — if you already have a key, set `GEMINI_API_KEY`; it will be used
-   for LLM/vision features. Never required.
+3. **Gemini or an OpenAI-compatible API (optional)** — if you already have a key, set
+   `GEMINI_API_KEY` or choose a provider under Settings → AI engine (Security page);
+   the provider, model and key can also come from environment variables. Never required.
 
 ## Quickstart (Windows)
 
@@ -56,14 +57,15 @@ Or just double-click **`Start-PulseIQ.cmd`**.
 | Install Ollama + `ollama pull llama3.2` | Smarter AI text everywhere (still free, still local) |
 | `ollama pull llama3.2-vision` | Enables report-image reading locally |
 | `GEMINI_API_KEY` env var | Uses Gemini as the LLM/vision provider |
+| Settings → AI engine (Security page) | Choose the provider (Auto, built-in only, Ollama, Gemini, OpenAI-compatible), model and key without editing env vars |
 | `OLLAMA_BASE_URL` / `OLLAMA_MODEL` | Point at a custom Ollama instance |
 
 ## Tech stack
 
-- **Backend**: FastAPI, scikit-learn (heart-disease model), spaCy NLP, SHAP explainability,
-  17 rule-based clinical agents (guidelines, uncertainty, causality, fairness, ...)
-- **Frontend**: React 18 + Vite + Tailwind + Radix UI, Web Speech API, jsPDF, react-three-fiber
-- **Privacy**: all data stays on-device; history lives in browser local storage.
+- **Backend**: FastAPI, scikit-learn (random-forest heart-disease model), spaCy NLP, SHAP explainability,
+  20 rule-based clinical agent modules (guidelines, uncertainty, causality, fairness, ...)
+- **Frontend**: React 18 + Vite + Tailwind + Radix UI, Web Speech API, jsPDF
+- **Privacy**: all data stays on this machine; accounts, saved visits and notes live in the local SQLite database (`backend/data/pulseiq.db`).
 
 ## Disclaimer
 

@@ -76,11 +76,9 @@ async function screen(page, chip) {
   await shot(page, "02-consultation-quick.png");
 
   // A manual line shows transcript, concepts and the body map instantly.
-  await page
-    .locator("textarea")
-    .first()
-    .fill("I get tight chest pain walking uphill that eases with rest, and it pains in the left side of my heart.");
-  await page.getByRole("button", { name: /Submit line/i }).click();
+  const lineInput = page.getByLabel("Transcript line");
+  await lineInput.fill("I get tight chest pain walking uphill that eases with rest, and it pains in the left side of my heart.");
+  await lineInput.press("Enter");
   await settle(page, 1600);
   await shot(page, "03-consultation-live.png");
 

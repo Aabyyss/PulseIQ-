@@ -21,7 +21,6 @@ import {
   ScanLine,
   Share2,
   ShieldAlert,
-  Send,
   Sparkles,
   Stethoscope,
   Trash2,
@@ -29,7 +28,6 @@ import {
   Wand2
 } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
-import { EmptyState } from "@/components/app/empty-state";
 import { LearningPanel } from "@/components/app/learning-panel";
 import { RiskPill } from "@/components/app/risk-pill";
 import { RiskScoresStrip } from "@/components/app/risk-scores";
@@ -42,6 +40,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { BodyPainDiagram } from "@/components/BodyPainDiagram";
 import { analyzeReportImage, diagnoseText, fetchAiInsights, fetchSoapNote, screenReportText, teachSuppression, type ScreenReportResult, type SoapNote } from "@/lib/api";
+import { getStoredUser } from "@/lib/authSession";
 import { finishConsultation } from "@/lib/consultationSession";
 import { exportFhirBundle, type FhirExportOutcome } from "@/lib/fhirExport";
 import {
@@ -122,7 +121,8 @@ export function ConsultationPage() {
   const [patientAge, setPatientAge] = useState("");
   const [patientGender, setPatientGender] = useState("");
   const [visitDate, setVisitDate] = useState(new Date().toISOString().slice(0, 10));
-  const [doctorName, setDoctorName] = useState("");
+  // The doctor is whoever is signed in — the account already owns the visit.
+  const doctorName = getStoredUser()?.name?.trim() || getStoredUser()?.email || "—";
   const [chiefComplaint, setChiefComplaint] = useState("");
   const [allergies, setAllergies] = useState("");
   const [conditions, setConditions] = useState("");
@@ -182,6 +182,14 @@ export function ConsultationPage() {
   } = capture;
 
   const [mode, setMode] = useState<"quick" | "full">("quick");
+
+  // Typed lines are analysed as the doctor types: send after a short pause,
+  // or immediately on Enter — there is no separate submit step.
+  useEffect(() => {
+    if (!draft.trim()) return;
+    const timer = window.setTimeout(() => submitDraft(), 1200);
+    return () => window.clearTimeout(timer);
+  }, [draft, submitDraft]);
 
   // Patient consent must be explicitly granted before the mic may start;
   // the recorded consent also travels with the saved visit (Area 1).
@@ -369,7 +377,7 @@ export function ConsultationPage() {
           patientAge: patientAge.trim(),
           patientGender: patientGender.trim(),
           visitDate,
-          doctorName: doctorName.trim(),
+          doctorName,
           chiefComplaint: chiefComplaint.trim() || symptoms.join(", "),
           narrative: lines.map((line) => line.text).join("\n"),
           reportText,
@@ -400,7 +408,7 @@ export function ConsultationPage() {
           patientAge: patientAge.trim() || "—",
           patientGender: patientGender.trim() || "—",
           visitDate,
-          doctorName: doctorName.trim() || "—",
+          doctorName,
           chiefComplaint: chiefComplaint.trim() || symptoms.join(", ") || "—",
           consentObtained: consentGiven,
           vitals: { systolicBp: bpSystolic, diastolicBp: bpDiastolic, heartRate, killip }
@@ -649,26 +657,14 @@ export function ConsultationPage() {
     </Card>
   );
 
-  const manualCard = (
+  const reportCard = (
     <Card>
       <CardHeader>
-        <CardTitle>Manual entry</CardTitle>
-        <CardDescription>Lines typed here join the same transcript and analysis as the audio.</CardDescription>
+        <CardTitle>Test / report context</CardTitle>
+        <CardDescription>Lab values or report text — checked against reference ranges and read by the score inputs.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <Textarea
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          rows={3}
-          placeholder="Type a transcript line instead of speaking…"
-          className="min-h-[84px]"
-        />
-        <Button type="button" variant="outline" className="w-full" disabled={!draft.trim()} onClick={submitDraft}>
-          <Send className="h-4 w-4" strokeWidth={1.9} />
-          Submit line
-        </Button>
-
-        <div className="space-y-2 border-t border-line pt-4">
+      <CardContent className="space-y-2">
+        <div className="space-y-2">
           <label className="label block" htmlFor="consult-report">Test / report context</label>
           <Textarea
             id="consult-report"
@@ -795,22 +791,13 @@ export function ConsultationPage() {
             <option value="Male">Male</option>
           </select>
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          <input
-            className={inputClass}
-            type="date"
-            value={visitDate}
-            onChange={(e) => setVisitDate(e.target.value)}
-            aria-label="Visit date"
-          />
-          <input
-            className={inputClass}
-            value={doctorName}
-            onChange={(e) => setDoctorName(e.target.value)}
-            placeholder="Doctor name"
-            aria-label="Doctor name"
-          />
-        </div>
+        <input
+          className={inputClass}
+          type="date"
+          value={visitDate}
+          onChange={(e) => setVisitDate(e.target.value)}
+          aria-label="Visit date"
+        />
         <input
           className={inputClass}
           value={chiefComplaint}
@@ -1024,6 +1011,7 @@ export function ConsultationPage() {
         <div>
           <CardTitle>Transcript</CardTitle>
           <CardDescription className="mt-1">
+            Type as the doctor speaks — each line is analysed on a short pause, or press Enter.{" "}
             <span className="num">{lines.length}</span> line{lines.length === 1 ? "" : "s"} captured
             {awaitingCopilot ? (
               <span className="ml-2 inline-flex items-center gap-1 text-accent">
@@ -1038,52 +1026,62 @@ export function ConsultationPage() {
         </Button>
       </CardHeader>
       <CardContent className="pt-4">
-        <div className="h-[320px] space-y-3 overflow-y-auto pr-1">
-          {lines.length === 0 && !interimText ? (
-            <EmptyState
-              icon={Mic}
-              title="Waiting for the first line"
-              description="Speak into the microphone or type an entry. Concepts, risk and the body map update after every line."
-              className="h-full"
-            />
-          ) : (
-            <>
-              {lines.map((line) => (
-                <div
-                  key={line.id}
-                  className={cn(
-                    "max-w-[86%] animate-slide-in rounded-xl border px-3.5 py-2.5",
-                    line.speaker === "patient"
-                      ? "ml-auto border-accent/20 bg-accent/[0.07]"
-                      : "mr-auto border-line bg-elev/70"
-                  )}
-                >
-                  <div className="mb-1 flex items-center gap-2">
-                    <span
-                      className={cn(
-                        "text-[10px] font-semibold uppercase tracking-[0.12em]",
-                        line.speaker === "patient" ? "text-accent" : "text-faint"
-                      )}
-                    >
-                      {line.speaker}
-                    </span>
-                    <span className="num text-[10px] text-faint">{line.timestamp}</span>
-                  </div>
-                  <p className="text-sm leading-relaxed text-muted">{line.text}</p>
+        <Textarea
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              submitDraft();
+            }
+          }}
+          rows={3}
+          placeholder="Type a transcript line — it is sent automatically as you type…"
+          aria-label="Transcript line"
+          className="min-h-[84px]"
+        />
+
+        {lines.length === 0 && !interimText ? (
+          <p className="mt-3 text-2xs leading-relaxed text-faint">
+            Nothing captured yet. Type above or start the microphone — concepts, risk and the body map update after every line.
+          </p>
+        ) : (
+          <div className="mt-4 max-h-[220px] space-y-3 overflow-y-auto pr-1">
+            {lines.map((line) => (
+              <div
+                key={line.id}
+                className={cn(
+                  "max-w-[86%] animate-slide-in rounded-xl border px-3.5 py-2.5",
+                  line.speaker === "patient"
+                    ? "ml-auto border-accent/20 bg-accent/[0.07]"
+                    : "mr-auto border-line bg-elev/70"
+                )}
+              >
+                <div className="mb-1 flex items-center gap-2">
+                  <span
+                    className={cn(
+                      "text-[10px] font-semibold uppercase tracking-[0.12em]",
+                      line.speaker === "patient" ? "text-accent" : "text-faint"
+                    )}
+                  >
+                    {line.speaker}
+                  </span>
+                  <span className="num text-[10px] text-faint">{line.timestamp}</span>
                 </div>
-              ))}
-              {interimText ? (
-                <div className="ml-auto max-w-[86%] rounded-xl border border-dashed border-accent/30 bg-accent/[0.04] px-3.5 py-2.5">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-accent">listening</span>
-                  <p className="mt-1 text-sm italic leading-relaxed text-muted">{interimText}</p>
-                </div>
-              ) : null}
-              {!interimText && listeningHint && isListening ? (
-                <p className="text-center text-2xs italic leading-relaxed text-faint">{listeningHint}</p>
-              ) : null}
-            </>
-          )}
-        </div>
+                <p className="text-sm leading-relaxed text-muted">{line.text}</p>
+              </div>
+            ))}
+            {interimText ? (
+              <div className="ml-auto max-w-[86%] rounded-xl border border-dashed border-accent/30 bg-accent/[0.04] px-3.5 py-2.5">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-accent">listening</span>
+                <p className="mt-1 text-sm italic leading-relaxed text-muted">{interimText}</p>
+              </div>
+            ) : null}
+            {!interimText && listeningHint && isListening ? (
+              <p className="text-center text-2xs italic leading-relaxed text-faint">{listeningHint}</p>
+            ) : null}
+          </div>
+        )}
 
         <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
           {symptoms.length === 0 ? (
@@ -1748,7 +1746,7 @@ export function ConsultationPage() {
           <div className="grid gap-5 xl:grid-cols-[320px_minmax(0,1fr)_288px]">
             <div className="space-y-5">
               {captureCard}
-              {manualCard}
+              {reportCard}
               {saveCard}
               <LearningPanel />
             </div>
@@ -1764,7 +1762,7 @@ export function ConsultationPage() {
           <div className="grid gap-5 xl:grid-cols-[320px_minmax(0,1fr)_288px]">
             <div className="space-y-5">
               {visitDetailsCard}
-              {manualCard}
+              {reportCard}
               {saveCard}
               <LearningPanel />
             </div>

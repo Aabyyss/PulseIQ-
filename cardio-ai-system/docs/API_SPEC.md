@@ -743,16 +743,17 @@ sits between two printed rows of the published table, with both anchors given.
 ### ASCVD Pooled Cohort Equations (ADR-021)
 The fourth score is a *probability*, not a point total: the 2013 ACC/AHA pooled
 cohort equations estimate the 10-year risk of a first atherosclerotic event from
-age, sex, race/ethnicity, total cholesterol, HDL, systolic BP, hypertension
-treatment, smoking and diabetes. It arrives in the same `risk_scores` block as
-the other three.
+age, sex, total cholesterol, HDL, systolic BP, hypertension treatment, smoking
+and diabetes. It arrives in the same `risk_scores` block as the other three.
+No ethnicity group is asked for or inferred: the two sex-matched models are
+both computed and the higher is reported with the other beside it.
 
 ```json
 {
   "ascvd": {
     "name": "ASCVD-PCE", "score": 16.9, "risk_pct": 16.9, "complete": true,
     "category": "low|borderline|intermediate|high", "statin_indicated": true,
-    "group": "white men", "race_captured": true, "alternative": null,
+    "group": "white men", "race_captured": false, "alternative": { "group": "African American men", "risk_pct": 14.6 },
     "linear_predictor": { "sum": 61.9071, "mean": 61.1816, "baseline_survival": 0.91436 },
     "in_range": true, "out_of_range": [],
     "components": {
@@ -763,7 +764,7 @@ the other three.
     "applies_to": "primary prevention (10-year risk of a first ASCVD event)",
     "note": "..."
   },
-  "inputs": { "race": "white", "total_cholesterol_mg_dl": 213, "hdl_mg_dl": 50, "bp_treated": false, "current_smoker": false, "diabetes_status": true }
+  "inputs": { "total_cholesterol_mg_dl": 213, "hdl_mg_dl": 50, "bp_treated": false, "current_smoker": false, "diabetes_status": true }
 }
 ```
 
@@ -773,17 +774,11 @@ Rules a client must respect:
   `category` (low <5, borderline 5-7.4, intermediate 7.5-19.9, high >=20) is
   banded on the reported value so it always agrees with the number shown, and
   `statin_indicated` is the conventional 7.5% threshold.
-- **`group` names the model that produced the number.** Race/ethnicity selects
-  the coefficient set and is never guessed: when it was not captured, the higher
-  of the two sex-matched equations is reported, `race_captured` is false and
-  `alternative` carries the other one.
-  A stated race is accepted as `race` on `/diagnose` and `/medication-review`
-  (inside `patient` on the live `analysis` frame) in any of the forms `white`,
-  `african_american`, `African-American` or `Black`. The record decides and the
-  wording only fills the gap: a group the record states selects the model even
-  when the narrative mentions the other one (a family-history line must not
-  overrule the patient's own record), a value that names no published group
-  leaves the wording to speak, and with neither the two-model fallback applies.
+- **`group` names the model that produced the number.** No ethnicity group is
+  collected or inferred: the higher of the two sex-matched equations is always
+  reported, `race_captured` is false and `alternative` carries the other one.
+  A `race` key left in an old record or sent by an old client is ignored; the
+  narrative wording is never read to guess a group.
 - **`in_range` is part of the contract.** The equations were derived over age
   40-79, total cholesterol 130-320 mg/dL, HDL 20-100 mg/dL and systolic BP
   90-200 mmHg; outside them the number is returned with `in_range: false` and

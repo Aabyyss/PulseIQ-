@@ -142,13 +142,11 @@ async function login(page, noticeDwell) {
 
     // Line 1 — English exertional chest pain with a radiation and a second
     // site, so the body map has something to draw.
-    await p1
-      .locator("textarea")
-      .first()
-      .fill(
-        "I get tight chest pain walking uphill that eases with rest, and it pains in the left side of my heart. My back aches after the walk too."
-      );
-    await p1.getByRole("button", { name: /Submit line/i }).click();
+    const lineInput = p1.getByLabel("Transcript line");
+    await lineInput.fill(
+      "I get tight chest pain walking uphill that eases with rest, and it pains in the left side of my heart. My back aches after the walk too."
+    );
+    await lineInput.press("Enter");
     await p1
       .locator("span")
       .filter({ hasText: /^chest pain$/ })
@@ -158,8 +156,8 @@ async function login(page, noticeDwell) {
     await p1.waitForTimeout(4000); // dwell on concepts + body map
 
     // Line 2 — Urdu: chest pain + sweating.
-    await p1.locator("textarea").first().fill("دل میں درد ہے اور پسینہ آ رہا ہے");
-    await p1.getByRole("button", { name: /Submit line/i }).click();
+    await lineInput.fill("دل میں درد ہے اور پسینہ آ رہا ہے");
+    await lineInput.press("Enter");
     await p1
       .locator("span")
       .filter({ hasText: /^sweat/i })

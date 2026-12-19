@@ -11,13 +11,15 @@
 ```
 ┌─────────────────────────────── Browser (localhost:5173) ───────────────────────────────┐
 │  React 18 SPA (Vite dev server / static build)                                         │
-│  ┌──────────┬──────────┬────────────┬─────────────┬────────────┬──────────────┐        │
-│  │ Overview │ Diagnose │ Live       │ Workflow    │ History    │ Agents       │        │
-│  │  /       │  /diagnose│ Copilot   │ /workflow/* │  /history  │  /agents     │        │
-│  └────┬─────┴────┬─────┴─────┬──────┴──────┬──────┴─────┬──────┴──────┬───────┘        │
-│       │ fetch    │ fetch     │ WebSocket   │ fetch      │ (local      │ fetch          │
-│       │ /api/*   │ /api/*    │ /ws/*       │ /api/*     │  storage)   │ /api/*         │
-└───────┼──────────┼───────────┼─────────────┼────────────┼─────────────┼────────────────┘
+│  ┌──────────┬──────────────┬──────────────┬──────────┬──────────┬──────────────┐          │
+│  │ Overview │ Consultation │ Medication   │ History  │ Patients │ Guidance ·   │          │
+│  │  /       │ /consultation│ review       │ /history │ /patients│ Notes ·      │          │
+│  │          │              │ /medications │          │          │ Security ·   │          │
+│  │          │              │              │          │          │ Agents       │          │
+│  └────┬─────┴──────┬───────┴──────┬───────┴────┬─────┴────┬─────┴──────┬───────┘          │
+│       │ fetch      │ fetch        │ fetch      │ fetch    │ fetch      │ fetch/WebSocket  │
+│       │ /api/*     │ /api/*       │ /api/*     │ /api/*   │ /api/*     │ /api/* · /ws/*   │
+└───────┼────────────┼──────────────┼────────────┼──────────┼────────────┼──────────────────┘
         │          │           │             │            │             │
         ▼          ▼           ▼             ▼            ▼             ▼
 ┌─────────────────────────────── FastAPI (localhost:8000) ────────────────────────────────┐
@@ -30,23 +32,24 @@
 │        │        └──► agents/prediction_agent.py       (joblib → RandomForest)            │
 │        │                └──► models/heart_model.pkl + heart_model_meta.json              │
 │        │                                                                                │
-│        ├──► ai_assistant.py      three-tier reasoning (local ▸ Ollama ▸ Gemini)          │
+│        ├──► ai_assistant.py   tiered reasoning (local ▸ Ollama ▸ Gemini ▸ OpenAI-compatible) │
 │        │        ├── insights · copilot plan · final report · image analysis              │
 │        │        └── graceful degradation to tier 1 on any LLM failure                    │
 │        └──► realtime_service.py  per-line fusion for the live copilot (WS)               │
 │                 └──► agents/pain_mapper_agent.py · agents/heart_region_agent.py          │
 │                                                                                  │      │
-│  18 rule-grounded modules in agents/ — each isolated, replaceable, dictionary-          │
+│  20 rule-grounded modules in agents/ — each isolated, replaceable, dictionary-          │
 │  driven (guidelines, uncertainty, causality, fairness, pharmacology, …)                 │
 └──────────────────────────────────────────────────────────────────────────────────────────┘
         │                        │
         ▼                        ▼
-  data/heart.csv           Optional local LLM (Ollama :11434) or Gemini key
-  (training only)          — auto-detected, never required
+  data/heart.csv           Optional LLM: Ollama (:11434), Gemini, or an
+  (training only)          OpenAI-compatible API — auto-detected, never required
 ```
 
-**No database exists.** Everything is stateless per request; persistence is the
-browser's localStorage (last 20 screenings). See §7.
+**Persistence is a local SQLite database** (`backend/data/pulseiq.db`): accounts,
+session token hashes, screenings and saved visits are owner-scoped per clinician.
+The browser keeps only the session token and cached profile. See §5.
 
 ## 2. Layers & responsibilities
 
@@ -57,14 +60,14 @@ browser's localStorage (last 20 screenings). See §7.
 | Auth dependency | `backend/auth.py` | Bearer-token resolution → `get_current_user`; 401 shape, WS `?token=` support | auth_store |
 | API | `backend/api_server.py` | Route handlers, auth routes, CORS, validation of required fields, WS loop | Orchestrator, AI assistant, realtime service, auth_store |
 | Orchestration | `backend/orchestrator.py` | The 5-stage pipeline: extract → map → predict → band → return, plus `run_medication_review` (same banding, pharmacology agent) | NLP, mapper, prediction, pharmacology agents |
-| Clinical agents | `agents/*.py` | 19 isolated rule-grounded modules (symptom vocab, feature tiers, pain map, regions, medication safety, deterministic risk scores, …) | Each other via orchestrator / realtime service only |
-| Reasoning | `backend/ai_assistant.py` | LLM strategy with mandatory local fallback; prompts, JSON parsing, provider probing | Ollama / Gemini / built-in rules |
+| Clinical agents | `agents/*.py` | 20 isolated rule-grounded modules (symptom vocab, feature tiers, pain map, regions, medication safety, deterministic risk scores, …) plus a small sklearn compatibility helper | Each other via orchestrator / realtime service only |
+| Reasoning | `backend/ai_assistant.py` | LLM strategy with mandatory local fallback; prompts, JSON parsing, provider selection (Settings → AI engine or environment) | Ollama / Gemini / OpenAI-compatible / built-in rules |
 | Realtime | `backend/realtime_service.py` | Per-transcript-line fusion: translation, diagnosis, pain map, copilot plan, live medication screen | Orchestrator, ai_assistant, pain/region agents, encounter context |
 | Risk score inputs | `backend/risk_score_context.py` | Assembles what HEART / GRACE / CHA₂DS₂-VASc / ASCVD are graded from (age, sex, condition tags, unit-aware troponin, vitals and Killip from the text, creatinine in mg/dL, total and HDL cholesterol in mg/dL, BP-treatment / smoking / diabetes status, ECG category, derived chest-pain typicality) once for the diagnosis and medication layers | risk_scores_agent, lab_report, pharmacology agent |
 | Encounter context | `backend/encounter_context.py` | The facts a medication review is judged against (recorded visit details ∪ entities ∪ conditions ∪ allergies ∪ unit-aware labs ∪ narrative symptoms), assembled once for both the endpoint and the live loop | lab_report, medical_entities, pharmacology/nlp agents |
 | Export | `backend/fhir_export.py` | One encounter's findings as a FHIR R4 Bundle (Patient, Practitioner, Encounter, Condition, Observation — including recorded vital signs, AllergyIntolerance, MedicationStatement, DetectedIssue, DocumentReference) for an EHR-shaped hand-off | encounter_context, lab_report, medical_entities, pharmacology/knowledge-graph agents |
-| Model artifact | `models/heart_model.pkl` | Trained RandomForest (300 trees) over 13 features | Loaded once at import by prediction agent |
-| Training | `backend/train_model.py` | Retrain from `data/heart.csv`, flip inverted target, assert directionality, write metadata | data/, models/ |
+| Model artifact | `models/heart_model.pkl` | Trained RandomForest (300 trees) over 13 features, built with scikit-learn 1.9.1 (pin capped below 1.10 in `requirements.txt`) | Loaded once at import by prediction agent |
+| Training | `backend/train_model.py` | Retrain from `data/heart.csv`, assert label polarity, de-duplicate before splitting, write metadata | data/, models/ |
 
 ## 3. Key design rules
 
@@ -105,7 +108,7 @@ browser's localStorage (last 20 screenings). See §7.
   per-user footer chip with sign-out.
 - **UI kit**: shadcn-style primitives under `components/ui` (Radix + CVA +
   tailwind-merge), aliased as `@/…`.
-- **3D**: `components/Heart3DModel.tsx` uses react-three-fiber on the overview.
+- **Anatomy**: SVG body map and heart detail in `components/AnatomyFigure.tsx` (consultation page); `components/Heart3DModel.tsx` is kept in the tree but not mounted.
 - **State**: `AuthProvider` context for the session; all history is fetched
   from the backend per page — no global store.
 

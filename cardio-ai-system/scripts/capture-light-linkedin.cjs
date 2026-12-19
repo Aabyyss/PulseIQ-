@@ -73,10 +73,11 @@ async function shot(page, name) {
   await shot(page, "linkedin-01-consultation.png");
 
   // 2 — Live line: transcript + concepts + body map.
-  await page.locator("textarea").first().fill(
+  const lineInput = page.getByLabel("Transcript line");
+  await lineInput.fill(
     "I get tight chest pain walking uphill that eases with rest, and it pains in the left side of my heart."
   );
-  await page.getByRole("button", { name: /Submit line/i }).click();
+  await lineInput.press("Enter");
   await page.getByText(/chest pain/i).first().waitFor({ timeout: 30000 });
   await settle(page, 1200);
   await shot(page, "linkedin-02-live-analysis.png");

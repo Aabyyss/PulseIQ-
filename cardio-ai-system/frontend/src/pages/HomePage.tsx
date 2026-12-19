@@ -20,7 +20,7 @@ const PIPELINE = [
   { step: "01", label: "Narrative intake", detail: "Free-text or dictated symptoms" },
   { step: "02", label: "Symptom extraction", detail: "Terminology normalised to clinical concepts" },
   { step: "03", label: "Feature mapping", detail: "Concepts resolved to 13 model inputs" },
-  { step: "04", label: "Risk estimation", detail: "Gradient-boosted forest, calibrated output" },
+  { step: "04", label: "Risk estimation", detail: "Random forest (300 trees), calibrated output" },
   { step: "05", label: "Attribution", detail: "Per-feature contribution to the score" }
 ];
 
