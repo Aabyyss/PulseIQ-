@@ -225,6 +225,47 @@ def test_lab_tags_thresholds_are_explicit():
     assert tags["dyslipidemia_lab"] == 190
 
 
+def test_recorded_weight_drives_the_apixaban_dose_note_and_missing_weight_is_a_gap():
+    # Two criteria met (age ≥80 and weight ≤60 kg) — reduced dose.
+    reduced = review_medications(
+        conditions=["atrial fibrillation"],
+        age=82,
+        labs={"creatinine": 0.9},
+        weight_kg=55,
+        allergies=["none"],
+        current_medications=["none recorded"],
+    )
+    assert reduced["patient_profile"]["weight_kg"] == 55.0
+    flags = " ".join(_rec(reduced, "Anticoagulant")["review_flags"])
+    assert "2.5 mg" in flags and "weight ≤60 kg" in flags
+
+    # One criterion met — full dose, and the recorded weight is shown.
+    full = review_medications(
+        conditions=["atrial fibrillation"],
+        age=68,
+        labs={"creatinine": 0.9},
+        weight_kg=78.5,
+        allergies=["none"],
+        current_medications=["none recorded"],
+    )
+    flags = " ".join(_rec(full, "Anticoagulant")["review_flags"])
+    assert "5 mg" in flags and "weight 78.5 kg" in flags
+    assert not any("Weight not recorded" in item for item in full["missing_information"])
+
+    # No weight recorded — the criterion is named as a gap, not assumed.
+    missing = review_medications(
+        conditions=["atrial fibrillation"],
+        age=68,
+        labs={"creatinine": 0.9},
+        allergies=["none"],
+        current_medications=["none recorded"],
+    )
+    assert any("Weight not recorded" in item for item in missing["missing_information"])
+    flags = " ".join(_rec(missing, "Anticoagulant")["review_flags"])
+    assert "weight ≤60 kg not recorded" in flags
+    assert missing["patient_profile"]["weight_kg"] is None
+
+
 def test_missing_labs_are_reported_instead_of_assumed():
     review = review_medications(conditions=["diabetes", "chronic kidney disease"], age=60)
     joined = " ".join(review["missing_information"]).lower()

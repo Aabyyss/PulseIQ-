@@ -60,6 +60,7 @@ def medication_review_for_encounter(
         sex=context["sex"],
         risk_level=risk_level if risk_level in ("Low", "Medium", "High") else recorded_risk,
         labs=context["labs"],
+        weight_kg=context.get("weight_kg"),
         pregnancy=context["pregnancy"],
         risk_scores=scores,
     )

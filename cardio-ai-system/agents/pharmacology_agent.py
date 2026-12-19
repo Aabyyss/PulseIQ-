@@ -1536,6 +1536,43 @@ def indications_from_presentation(symptoms: list[str], tags: list[str], derived:
 # The review
 # ---------------------------------------------------------------------------
 
+def _apixaban_dose_flags(age: int | None, weight_kg: float | None, creatinine: float | None) -> list[str]:
+    """Patient-specific reading of the apixaban dose-reduction rule.
+
+    Apixaban 2.5 mg twice daily is used when 2 of 3 criteria are met: age ≥80,
+    weight ≤60 kg, creatinine ≥1.5 mg/dL. Only the recorded criteria are
+    judged; an unrecorded one is named as a gap, never treated as absent.
+    """
+    criteria = (
+        ("age ≥80", None if age is None else age >= 80),
+        ("weight ≤60 kg", None if weight_kg is None else weight_kg <= 60),
+        ("creatinine ≥1.5 mg/dL", None if creatinine is None else creatinine >= 1.5),
+    )
+    met = [label for label, ok in criteria if ok is True]
+    unknown = [label for label, ok in criteria if ok is None]
+    recorded = ", ".join(
+        part for part in (
+            f"age {age}" if age is not None else "",
+            f"weight {weight_kg:g} kg" if weight_kg is not None else "",
+            f"creatinine {creatinine:g} mg/dL" if creatinine is not None else "",
+        ) if part
+    )
+    if len(met) >= 2:
+        return [f"Apixaban 2.5 mg twice daily — {len(met)} of 3 dose-reduction criteria met ({', '.join(met)})."]
+    if not unknown:
+        return [
+            "Apixaban 5 mg twice daily — fewer than 2 dose-reduction criteria met "
+            f"(age ≥80, weight ≤60 kg, creatinine ≥1.5 mg/dL; recorded {recorded})."
+        ]
+    note = (
+        "Apixaban dose reduction (2 of: age ≥80, weight ≤60 kg, creatinine ≥1.5 mg/dL) "
+        f"not fully checked — {', '.join(unknown)} not recorded."
+    )
+    if met:
+        note += f" Criteria met so far: {', '.join(met)}."
+    return [note]
+
+
 def _antithrombotic_bleeding_risk(tags: list[str], current: list[str], age: int | None) -> str | None:
     reasons = []
     if "peptic_ulcer" in tags:
@@ -1557,6 +1594,7 @@ def review_medications(
     sex: str | None = None,
     risk_level: str | None = None,
     labs: dict[str, Any] | None = None,
+    weight_kg: int | float | None = None,
     pregnancy: bool | None = None,
     risk_scores: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
@@ -1576,6 +1614,14 @@ def review_medications(
         age_value = int(age) if age is not None and str(age).strip() != "" else None
     except (TypeError, ValueError):
         age_value = None
+    weight_value: float | None = None
+    if weight_kg is not None and str(weight_kg).strip() != "":
+        try:
+            parsed_weight = float(weight_kg)
+        except (TypeError, ValueError):
+            parsed_weight = None
+        if parsed_weight is not None and 0 < parsed_weight < 500:
+            weight_value = round(parsed_weight, 1)
 
     tags = detect_conditions(condition_list)
     if pregnancy:
@@ -1699,6 +1745,10 @@ def review_medications(
             "cardiac_glycoside", "biguanide", "loop_diuretic"
         }:
             flags.append("Age ≥80 — start at a reduced dose and review renal function.")
+        if key == "anticoagulant":
+            flags.extend(
+                _apixaban_dose_flags(age_value, weight_value, _lab(labs or {}, "creatinine", "scr"))
+            )
 
         recommendations.append({
             "drug": drug["name"],
@@ -1803,6 +1853,10 @@ def review_medications(
         missing.append("Age not recorded — bleeding and renal dose checks are approximate.")
     if not current_list:
         missing.append("Current medications not recorded — interaction screening is incomplete.")
+    if weight_value is None:
+        missing.append(
+            "Weight not recorded — weight-based dose checks (e.g. the apixaban ≤60 kg criterion) were not applied."
+        )
     if not labs:
         missing.append("No laboratory values supplied (eGFR, potassium) — renal and electrolyte gates were not applied.")
     else:
@@ -1847,6 +1901,7 @@ def review_medications(
         "patient_profile": {
             "age": age_value,
             "sex": sex or None,
+            "weight_kg": weight_value,
             "conditions": tags,
             "condition_text": condition_list,
             "allergies": allergy_list,

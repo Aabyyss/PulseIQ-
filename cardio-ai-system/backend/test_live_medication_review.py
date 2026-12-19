@@ -70,6 +70,19 @@ def _visit(**overrides) -> dict:
 # Visit details count from the first line
 # ---------------------------------------------------------------------------
 
+def test_recorded_vitals_weight_reaches_the_live_medication_review():
+    """The weight in the visit vitals drives the apixaban note on the live path."""
+    visit = _visit(conditions=["atrial fibrillation"], vitals={"weight_kg": 55})
+    review = medication_review_for_encounter("atrial fibrillation", patient=visit)
+    assert review["patient_profile"]["weight_kg"] == 55.0
+    flags = " ".join(_rec(review, "Anticoagulant")["review_flags"])
+    assert "weight ≤60 kg" in flags
+    # Without a recorded weight the review reports it as a gap.
+    unweighted = medication_review_for_encounter("atrial fibrillation", patient=_visit(conditions=["atrial fibrillation"]))
+    assert unweighted["patient_profile"]["weight_kg"] is None
+    assert any("Weight not recorded" in item for item in unweighted["missing_information"])
+
+
 def test_the_live_screen_reports_both_models_without_an_ethnicity_group():
     """No ethnicity group is collected, and an old race key is ignored.
 

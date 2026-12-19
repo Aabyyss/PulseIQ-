@@ -312,6 +312,8 @@ export type MedicationReview = {
   patient_profile: {
     age: number | null;
     sex: string | null;
+    /** Recorded body weight in kg; null = not recorded (reported as a gap). */
+    weight_kg?: number | null;
     conditions: string[];
     condition_text: string[];
     allergies: string[];

@@ -563,7 +563,7 @@ is stored.
   "allergies": ["aspirin"],
   "current_medications": ["warfarin", "metoprolol 25 mg"],
   "labs": { "platelets": 90 },
-  "vitals": { "heart_rate": 110, "systolic_bp": 90, "killip": "II" },
+  "vitals": { "heart_rate": 110, "systolic_bp": 90, "weight_kg": 58, "killip": "II" },
   "cardiac_arrest": false
 }
 ```
@@ -574,7 +574,7 @@ is stored.
 | conditions | free text or canonical tags — history phrasing ("stent 2023", "previous MI", "asthma") is mapped to tags |
 | current_medications | names or common brand names (Disprin, Concor, Crestor, Xarelto…), used for interaction screening and "already documented" detection |
 | labs | optional numeric additions/overrides (e.g. platelets, which the report parser does not cover) merged with values parsed from `report_text` |
-| vitals | optional admission vitals for GRACE — `heart_rate`, `systolic_bp`, `killip` (`"I".."IV"`) — otherwise read from the text ("BP 90/60, HR 110, Killip II") |
+| vitals | optional admission vitals for GRACE — `heart_rate`, `systolic_bp`, `killip` (`"I".."IV"`) — otherwise read from the text ("BP 90/60, HR 110, Killip II"); `weight_kg` drives weight-based dose notes (e.g. the apixaban ≤60 kg dose-reduction criterion) and is reported as a gap when absent |
 | cardiac_arrest | optional boolean for GRACE's arrest-at-admission item (otherwise read from the text) |
 
 **200**
@@ -585,7 +585,7 @@ is stored.
   "medications": {
     "pathway": { "urgency": "emergency|urgent|routine", "statement": "…", "rationale": ["…"], "drivers": ["HEART 8 (high, 6-week MACE 50-65%)", "GRACE 207 (>140, high) — in-hospital mortality 21.5%"] },
     "indications": [ { "name": "suspected_acs", "triggered_by": "chest pain reported (suspected acute coronary syndrome)" } ],
-    "patient_profile": { "age": 68, "sex": "male", "conditions": ["prior_mi"], "condition_text": [], "allergies": ["aspirin"], "current_medications": [], "current_medication_classes": [], "labs_considered": { "renal_severe": 28 } },
+    "patient_profile": { "age": 68, "sex": "male", "weight_kg": 58, "conditions": ["prior_mi"], "condition_text": [], "allergies": ["aspirin"], "current_medications": [], "current_medication_classes": [], "labs_considered": { "renal_severe": 28 } },
     "recommendations": [ { "drug": "Aspirin", "drug_class": "antiplatelet", "status": "recommended|alternative|already-documented", "priority": 1, "indications": ["suspected_acs"], "triggered_by": ["chest pain reported (…)"], "dose_note": "…", "monitoring": ["…"], "review_flags": ["…"], "evidence": "ACC/AHA chest pain guideline — …", "action": "…" } ],
     "contraindicated": [ { "drug": "Metformin", "drug_class": "biguanide", "status": "contraindicated|review-before-use", "severity": "absolute|relative", "blocks": [ { "kind": "allergy|condition|lab", "severity": "…", "trigger": "renal_severe", "note": "eGFR <30 mL/min — metformin is contraindicated." } ], "already_documented": false, "note": "…", "evidence": "…" } ],
     "allergy_alerts": [ { "drug": "Aspirin", "drug_class": "antiplatelet", "matched_terms": ["aspirin"], "action": "…", "alternative": "For suspected ACS/PCI, a P2Y12 inhibitor alone is the usual aspirin-free route…" } ],
@@ -614,7 +614,7 @@ Every option and every block names the captured fact behind it (`triggered_by`,
 `blocks[].trigger`), each allergy block ships with an alternative route, and only
 one RAAS strategy is offered (an ARB alongside an ACE inhibitor comes back as
 `status: "alternative"`). Values that were never supplied — allergies, age,
-current medications, eGFR, potassium — are listed in `missing_information`
+weight, current medications, eGFR, potassium — are listed in `missing_information`
 rather than assumed. `pathway.urgency` escalates on the screening band or a
 raised troponin regardless of the medication list.
 

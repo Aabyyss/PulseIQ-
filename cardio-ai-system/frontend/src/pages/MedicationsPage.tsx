@@ -162,7 +162,7 @@ export function MedicationsPage() {
 
         <Field
           label="Current vitals"
-          hint="Blood pressure and heart rate feed GRACE and the ASCVD equation; Killip class is the GRACE heart-failure item. Weight is recorded with the encounter. Blank fields stay reported gaps."
+          hint="Blood pressure and heart rate feed GRACE and the ASCVD equation; Killip class is the GRACE heart-failure item. Weight drives weight-based dose checks (e.g. the apixaban ≤60 kg criterion). Blank fields stay reported gaps."
         >
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             <Input
@@ -566,6 +566,9 @@ export function MedicationsPage() {
                   <p className="text-2xs text-muted">
                     Documented classes: {result.patient_profile.current_medication_classes.join(", ").replace(/_/g, " ")}
                   </p>
+                ) : null}
+                {result.patient_profile.weight_kg != null ? (
+                  <p className="num text-2xs text-muted">Weight: {result.patient_profile.weight_kg} kg</p>
                 ) : null}
                 {Object.keys(result.patient_profile.labs_considered).length ? (
                   <p className="num text-2xs text-muted">

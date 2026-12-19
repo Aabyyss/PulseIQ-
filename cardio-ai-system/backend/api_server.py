@@ -567,6 +567,7 @@ def medication_review(data: dict, user: dict = Depends(get_current_user)):
             "allergies": context["allergies"],
             "current_medications": context["current_medications"],
             "labs": context["labs"],
+            "weight_kg": context.get("weight_kg"),
             "pregnancy": context["pregnancy"],
             # Admission vitals and the arrest flag feed GRACE; they are optional
             # and are otherwise read from the report/narrative text.

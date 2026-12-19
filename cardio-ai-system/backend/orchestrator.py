@@ -55,6 +55,7 @@ def run_medication_review(text="", patient=None, symptoms=None, report_text=""):
         sex=context.get("sex"),
         risk_level=risk,
         labs=context.get("labs"),
+        weight_kg=context.get("weight_kg"),
         pregnancy=context.get("pregnancy"),
         risk_scores=risk_scores,
     )

@@ -121,6 +121,20 @@ def build_medication_context(
         if symptom not in detected:
             detected.append(symptom)
 
+    # Recorded body weight comes from the vitals block the workspace and the
+    # consultation both send (weight_kg); unrecorded stays None so the review
+    # reports it as a gap rather than assuming a value.
+    vitals_block = context.get("vitals") if isinstance(context.get("vitals"), dict) else {}
+    weight_raw = vitals_block.get("weight_kg", vitals_block.get("weightKg"))
+    weight_kg: float | None = None
+    if weight_raw is not None and str(weight_raw).strip() != "":
+        try:
+            parsed_weight = float(weight_raw)
+        except (TypeError, ValueError):
+            parsed_weight = None
+        if parsed_weight is not None and 0 < parsed_weight < 500:
+            weight_kg = round(parsed_weight, 1)
+
     pregnancy = context.get("pregnancy")
     # Read aloud during the visit, then the report text the clinician typed or
     # pasted (which wins where both state a value), then the recorded fields.
@@ -138,6 +152,7 @@ def build_medication_context(
         "current_medications": list(current),
         "age": age,
         "sex": context.get("sex") or None,
+        "weight_kg": weight_kg,
         "labs": labs,
         "symptoms": detected,
         # None (not False) means "not recorded", which the review reports as a
